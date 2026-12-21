@@ -18,7 +18,7 @@ function inline(s: string) {
   )
 }
 
-function Terminal({ run, i }: { run: Run; i: number }) {
+export function TerminalAgente({ run, i }: { run: Run; i: number }) {
   const m = MEMBER_BY_ID[run.member]
   const area = AREA_BY_ID[m.area]
   const lanzar = useAgentes((s) => s.lanzar)
@@ -105,10 +105,8 @@ function Terminal({ run, i }: { run: Run; i: number }) {
   )
 }
 
-export function Escritorio() {
-  const runs = useAgentes((s) => s.runs)
-  const dia = useAgentes((s) => s.dia)
-  // Las ventanas: el día que se lanzó, o la última ejecución de cada agente (las que corren primero)
+// Las terminales a mostrar: el día que se lanzó, o la última ejecución de cada agente (las que corren primero)
+export function delDia(runs: Run[], dia: { ids: string[] } | null, max = 6) {
   const ultimas: Run[] = []
   const vistos = new Set<string>()
   for (const r of [...runs.filter((x) => x.status === 'corriendo'), ...runs]) {
@@ -117,7 +115,13 @@ export function Escritorio() {
     vistos.add(r.member)
     ultimas.push(r)
   }
-  const lista = ultimas.slice(0, 6)
+  return ultimas.slice(0, max)
+}
+
+export function Escritorio() {
+  const runs = useAgentes((s) => s.runs)
+  const dia = useAgentes((s) => s.dia)
+  const lista = delDia(runs, dia)
   const busy = runs.filter((r) => r.status === 'corriendo').length
   const hoy = runs.filter((r) => r.at >= inicioDeHoy()).length
   return (
@@ -132,7 +136,7 @@ export function Escritorio() {
       </div>
       <div className={`escritorio__grid n${lista.length}`}>
         {lista.map((r, i) => (
-          <Terminal key={r.member} run={r} i={i} />
+          <TerminalAgente key={r.member} run={r} i={i} />
         ))}
       </div>
     </div>

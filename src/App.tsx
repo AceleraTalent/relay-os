@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { useStore } from './store'
 import { useAgentes } from './agentes'
-import { Mac } from './escritorio/Mac'
-import './escritorio/mac.css'
+import { Hypr } from './escritorio/Hypr'
+import './escritorio/hypr.css'
 
 export default function App() {
   useEffect(() => {
@@ -23,5 +23,5 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  return <Mac />
+  return <Hypr />
 }

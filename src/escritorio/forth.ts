@@ -11,7 +11,6 @@ const APPS: [RegExp, AppId, string][] = [
   [/terminal|consola/, 'terminal', 'Abriendo la terminal.'],
   [/bandeja|aprobaci|pendiente|decision/, 'bandeja', 'Abriendo la bandeja de aprobación.'],
   [/gasto|costo|cuanto (llevo|va|cuesta)/, 'gasto', 'Abriendo el gasto de los agentes.'],
-  [/agentes|escritorio/, 'agentes', 'Abriendo los agentes.'],
   [/mapa|organigrama|equipo/, 'mapa', 'Abriendo el mapa de la empresa.'],
 ]
 
@@ -21,12 +20,12 @@ export function ordenar(texto: string): string | null {
   const v = useVentanas.getState()
   if (/^(arranca|empieza|inicia|lanza)\w* (el )?dia|^arrancar$/.test(t)) {
     useAgentes.getState().lanzarDia()
-    v.abrir('agentes')
+    v.irA(2)
     return 'Arrancando el día: seis departamentos se ponen a trabajar.'
   }
-  if (/vista espacial|espacial|3d/.test(t)) {
-    v.setEspacial(true)
-    return 'Vista espacial: todos tus agentes a la vez.'
+  if (/^(abre|muestra|ver|ve a)? ?(los )?agentes$|escritorio de agentes/.test(t)) {
+    v.irA(2)
+    return 'Tus agentes, en el espacio 2.'
   }
   if (/cerebro|notas|conocimiento/.test(t) && /^(abre|muestra|ver|ve a)/.test(t)) {
     v.abrir('mapa')
@@ -39,7 +38,7 @@ export function ordenar(texto: string): string | null {
     const m = MEMBERS.find((x) => x.kind === 'agent' && (x.id === q || norm(x.name).includes(q)))
     if (m) {
       useAgentes.getState().lanzar(m.id)
-      v.abrir('agentes')
+      v.verAgente(m.id)
       return `${m.name} está trabajando.`
     }
   }

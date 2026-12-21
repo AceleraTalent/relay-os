@@ -2,13 +2,13 @@
 
 El sistema operativo de una empresa operada con agentes de IA: el mapa de agentes de Relay Brain, pero con los agentes **trabajando de verdad** con Claude. Ves cuáles están trabajando, cuánto cuesta cada uno y apruebas lo que proponen.
 
-Es una demo para un video tutorial y no está pensada para producción. Inspirada en el escritorio de [FounderOS](https://github.com/Bennettxai/FounderOS) (BusinessOS), pero sin Go, Postgres, Redis ni API keys: un solo comando y tu plan de Claude.
+Es una demo para un video tutorial y no está pensada para producción. Inspirada en [FounderOS](https://github.com/Bennettxai/FounderOS), pero sin Go, Postgres, Redis ni API keys: un solo comando y tu plan de Claude.
 
-![El escritorio de Forth OS](docs/escritorio.png)
+![Forth OS](docs/escritorio.png)
 
-Un escritorio tipo Mac: barra de menú, íconos, ventanas que se arrastran, dock, una terminal de agentes y **Forth**, el asistente (el orbe), al que le pides cosas en la barra de abajo: «arranca el día», «abre la bandeja» o cualquier pregunta, que responde Claude con lo que hicieron los agentes. ⌘E abre la **vista espacial**: los 30 agentes en una esfera que gira.
+El estilo es el de un escritorio Hyprland: ventanas de vidrio translúcido en mosaico sobre una foto, borde degradado en la ventana activa, una barra flotante con tres espacios de trabajo (1 mapa · 2 agentes · 3 gasto), un lanzador (⌘/Ctrl + Espacio) para pedirle cosas a **Forth** y notificaciones. «Arrancar el día» abre el espacio 2, donde las terminales de seis agentes trabajan a la vez:
 
-![Vista espacial](docs/vista-espacial.png)
+![Agentes en vivo](docs/agentes-en-vivo.png)
 
 ## La app de Mac
 
@@ -32,7 +32,7 @@ npm run mac        # en un Mac: genera el .dmg en release/
 - **Gasto**: medidor de hoy, panel con la semana, la proyección al mes, el desglose por área y los agentes que más gastan. Es el costo equivalente en la API que reporta Claude Code; con un plan de Claude se descuenta de tu límite de uso, no se cobra aparte.
 - **Arrancar el día**: un agente por área trabajando a la vez (seis en unos 8 s).
 - **Bandeja de aprobación**: lo que un agente no puede decidir solo espera aquí a que una persona lo apruebe o lo rechace.
-- **Forth y la terminal**: órdenes («corre lead scorer», «vista espacial») o preguntas, que responde `claude -p` con el equipo, lo que hicieron hoy y el gasto como contexto (`/api/preguntar`).
+- **Forth, el lanzador y la terminal**: órdenes («corre lead scorer», «abre la bandeja») o preguntas, que responde `claude -p` con el equipo, lo que hicieron hoy y el gasto como contexto (`/api/preguntar`).
 
 ## Cómo está hecho
 
@@ -40,8 +40,8 @@ npm run mac        # en un Mac: genera el .dmg en release/
 | --- | --- |
 | `servidor/agentes.ts` | La API (`/api/agente/<id>` lanza `claude -p` y transmite NDJSON; `/api/preguntar`, `/api/ejecuciones`, `/api/decision`, `/api/estado`), usada por Vite y por Electron |
 | `electron/main.ts` | La app de escritorio: servidor local y PATH de la shell para encontrar `claude` |
-| `src/escritorio/` | El escritorio: `Mac.tsx` (menú, íconos, dock, Forth), `Ventana.tsx`, `ventanas.ts`, `Terminal.tsx`, `Espacial.tsx`, `forth.ts` (órdenes y preguntas) y `mac.css` |
-| `src/ui/Escritorio.tsx` | Las terminales de agentes en vivo (ventana «Agentes») |
+| `src/escritorio/` | El escritorio: `Hypr.tsx` (mosaico, barra, lanzador, notificaciones), `ventanas.ts` (espacios de trabajo y reparto en mosaico), `Terminal.tsx` (terminal de Forth), `forth.ts` (órdenes y preguntas) y `hypr.css` |
+| `src/ui/Escritorio.tsx` | La terminal de cada agente, escribiendo en vivo |
 | `.github/workflows/mac.yml` | Compila el `.dmg` en una máquina macOS de GitHub |
 | `servidor/ejemplo.json` | Una semana de ejecuciones reales, para que la demo abra llena |
 | `datos/` | Lo que pasa en tu máquina: ejecuciones y decisiones (fuera de git) |
