@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ChevronLeft, ChevronRight, CornerDownLeft, Maximize2, Minimize2, PanelRight, Play, X } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, CornerDownLeft, Inbox, Maximize2, Minimize2, PanelRight, Play, X } from 'lucide-react'
 import { AREAS, AREA_BY_ID, MEMBERS, TOOLS } from '../data/org'
 import { NOTES, NOTE_BY_ID, DOMAIN_BY_ID, SUGGESTED } from '../data/brain'
 import { useStore } from '../store'
-import { gasto, ktok, resumenDia, usd, useAgentes } from '../agentes'
+import { gasto, ktok, pendientes, resumenDia, usd, useAgentes } from '../agentes'
 import type { Kind } from '../store'
 
 export function Logo() {
@@ -133,6 +133,7 @@ export function TopBar() {
       <AskBar />
       <div className="top__right">
         <ArrancarDia />
+        <Bandeja />
         <Medidor />
         <div className="seg" role="tablist" aria-label="Vista">
           <button role="tab" aria-selected={view !== 'brain'} className={view !== 'brain' ? 'is-on' : ''} onClick={home}>
@@ -194,11 +195,25 @@ export function DiaCard() {
           </p>
           <p className="dia__sub">
             {r.aprobaciones ? `${r.aprobaciones} ${r.aprobaciones === 1 ? 'agente espera' : 'agentes esperan'} tu aprobación.` : 'Nada espera tu aprobación.'}{' '}
+            {r.aprobaciones > 0 && <button onClick={() => select({ kind: 'aprobaciones' })}>Revisar</button>}
+            {r.aprobaciones > 0 && ' · '}
             <button onClick={() => select({ kind: 'gasto' })}>Ver el gasto</button>
           </p>
         </motion.div>
       )}
     </AnimatePresence>
+  )
+}
+
+// Lo que espera una decisión humana
+function Bandeja() {
+  const n = useAgentes((s) => pendientes(s.runs).length)
+  const select = useStore((s) => s.select)
+  return (
+    <button className={`bandeja${n ? ' has' : ''}`} onClick={() => select({ kind: 'aprobaciones' })} title="Aprobaciones pendientes" aria-label={`${n} aprobaciones pendientes`}>
+      <Inbox size={15} />
+      {n > 0 && <b>{n}</b>}
+    </button>
   )
 }
 

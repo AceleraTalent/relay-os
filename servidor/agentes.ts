@@ -17,8 +17,9 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DATOS = process.env.RELAY_DATOS || join(RAIZ, 'datos')
 const HISTORIAL = join(DATOS, 'ejecuciones.json')
 const EJEMPLO = join(RAIZ, 'servidor', 'ejemplo.json')
+const DECISIONES = join(DATOS, 'decisiones.json')
 
-const leer = (f: string) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : [])
+const leer = (f: string, vacio: unknown = []) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : vacio)
 
 function guardar(run: Record<string, unknown>) {
   mkdirSync(DATOS, { recursive: true })
@@ -110,13 +111,14 @@ function manejar(req: IncomingMessage, res: ServerResponse, next: () => void) {
   const run = { id: `${Date.now()}`, member: id, text: '', status: 'corriendo', at: Date.now(), costo: 0, tokens: 0, ms: 0, modelo: '' }
   const enviar: Envio = (o) => {
     if (o.t === 'texto') run.text += o.d
-    if (o.t === 'fin') Object.assign(run, { status: o.ok ? 'listo' : 'error', costo: o.costo, tokens: o.tokens, ms: o.ms, modelo: o.modelo })
+    if (o.t === 'fin') {
+      Object.assign(run, { status: o.ok ? 'listo' : 'error', costo: o.costo, tokens: o.tokens, ms: o.ms, modelo: o.modelo })
+      o.id = run.id
+      if (o.ok) guardar(run)
+    }
     res.write(JSON.stringify(o) + '\n')
   }
-  const hijo = ejecutar(id, enviar, () => {
-    if (run.status === 'listo') guardar(run)
-    res.end()
-  })
+  const hijo = ejecutar(id, enviar, () => res.end())
   res.on('close', () => hijo.kill())
 }
 
@@ -128,8 +130,26 @@ export function agentes(): Plugin {
       server.middlewares.use('/api/ejecuciones', (_req, res) => {
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         const ahora = Date.now()
-        const ejemplo = leer(EJEMPLO).map(({ hace, ...r }: { hace: number }) => ({ ...r, at: ahora - hace, ejemplo: true }))
-        res.end(JSON.stringify([...leer(HISTORIAL), ...ejemplo]))
+        const dec = leer(DECISIONES, {}) as Record<string, string>
+        // En el ejemplo, lo de días anteriores ya se revisó; lo de hoy queda esperando
+        const ejemplo = leer(EJEMPLO).map(({ hace, ...r }: { hace: number }) => ({ ...r, at: ahora - hace, ejemplo: true, decision: hace > 864e5 ? 'aprobado' : undefined }))
+        const todo = [...leer(HISTORIAL), ...ejemplo].map((r) => (dec[r.id] ? { ...r, decision: dec[r.id] } : r))
+        res.end(JSON.stringify(todo))
+      })
+      // POST /api/decision {id, decision: 'aprobado' | 'rechazado'}
+      server.middlewares.use('/api/decision', (req, res) => {
+        let body = ''
+        req.on('data', (c) => (body += c))
+        req.on('end', () => {
+          const { id, decision } = JSON.parse(body || '{}')
+          if (!id || !['aprobado', 'rechazado'].includes(decision)) {
+            res.statusCode = 400
+            return res.end('Falta id o decisión')
+          }
+          mkdirSync(DATOS, { recursive: true })
+          writeFileSync(DECISIONES, JSON.stringify({ ...leer(DECISIONES, {}), [id]: decision }, null, 1))
+          res.end('ok')
+        })
       })
     },
   }

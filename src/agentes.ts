@@ -12,6 +12,7 @@ export interface Run {
   ms: number
   modelo: string
   ejemplo?: boolean
+  decision?: 'aprobado' | 'rechazado'
 }
 
 // La rutina diaria: un agente por área, todos a la vez
@@ -27,6 +28,7 @@ interface AgentesState {
   dia: Dia | null
   lanzarDia: () => void
   cerrarDia: () => void
+  decidir: (id: string, decision: 'aprobado' | 'rechazado') => void
   cargar: () => Promise<void>
   lanzar: (member: string) => void
 }
@@ -46,6 +48,10 @@ export const useAgentes = create<AgentesState>((set, get) => {
       RUTINA.forEach((id, i) => setTimeout(() => get().lanzar(id), i * 250))
     },
     cerrarDia: () => set({ dia: null }),
+    decidir: (id, decision) => {
+      set({ runs: get().runs.map((r) => (r.id === id ? { ...r, decision } : r)) })
+      fetch('/api/decision', { method: 'POST', body: JSON.stringify({ id, decision }) })
+    },
     // Historial guardado en el servidor (incluye una semana de ejemplo)
     cargar: async () => {
       const r = await fetch('/api/ejecuciones')
@@ -54,7 +60,7 @@ export const useAgentes = create<AgentesState>((set, get) => {
     lanzar: async (member) => {
       // Un agente no corre dos veces a la vez
       if (get().runs.some((r) => r.member === member && r.status === 'corriendo')) return
-      const id = `${Date.now()}-${seq++}`
+      let id = `${Date.now()}-${seq++}`
       set({ runs: [{ id, member, text: '', status: 'corriendo', at: Date.now(), costo: 0, tokens: 0, ms: 0, modelo: '' }, ...get().runs] })
       try {
         const res = await fetch(`/api/agente/${member}`, { method: 'POST' })
@@ -71,8 +77,12 @@ export const useAgentes = create<AgentesState>((set, get) => {
             if (!l) continue
             const ev = JSON.parse(l)
             if (ev.t === 'texto') patch(id, (r) => ({ text: r.text + ev.d }))
-            else if (ev.t === 'fin') patch(id, () => ({ status: ev.ok ? 'listo' : 'error', costo: ev.costo, tokens: ev.tokens, ms: ev.ms, modelo: ev.modelo }))
-            else if (ev.t === 'error') patch(id, () => ({ status: 'error', text: ev.d }))
+            else if (ev.t === 'fin') {
+              // El servidor devuelve el id con que la guardó, para poder aprobarla después
+              const guardada = ev.id ?? id
+              patch(id, () => ({ id: guardada, status: ev.ok ? 'listo' : 'error', costo: ev.costo, tokens: ev.tokens, ms: ev.ms, modelo: ev.modelo }))
+              id = guardada
+            } else if (ev.t === 'error') patch(id, () => ({ status: 'error', text: ev.d }))
           }
         }
         patch(id, (r) => (r.status === 'corriendo' ? { status: 'error', text: r.text || 'La ejecución se cortó.' } : {}))
@@ -115,7 +125,12 @@ export const usd = (v: number) =>
 
 export const ktok = (n: number) => (n >= 1000 ? `${(n / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} k` : `${n}`)
 
-export const pideAprobacion = (r: Run) => /necesito aprobaci[oó]n/i.test(r.text)
+export const pideAprobacion = (r: Run) => r.status === 'listo' && /necesito aprobaci[oó]n/i.test(r.text)
+export const pendientes = (runs: Run[]) => runs.filter((r) => pideAprobacion(r) && !r.decision)
+
+// La frase en la que el agente pide aprobación
+export const loQuePide = (r: Run) =>
+  (r.text.match(/necesito aprobaci[oó]n:?\s*([^\n]+)/i)?.[1] ?? '').replace(/\*\*/g, '').replace(/\s*\[[a-z]+-\d+\]/g, '').trim()
 
 // Estado del día lanzado: cuántos van, cuánto costó y cuántos piden aprobación
 export function resumenDia(runs: Run[], dia: Dia) {

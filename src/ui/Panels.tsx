@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, BookOpen, Database, FileText, Play, Search, Wrench, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, Database, FileText, Play, Search, Wrench, X } from 'lucide-react'
 import { AREAS, AREA_BY_ID, LEVEL_LABEL, MEMBERS, MEMBER_BY_ID, TOOL_BY_ID } from '../data/org'
 import type { AreaId, Level } from '../data/org'
 import { CHUNK_COUNT, DOMAINS, DOMAIN_BY_ID, LINK_COUNT, NOTES, NOTE_BY_ID } from '../data/brain'
 import type { DomainId } from '../data/brain'
 import { useStore } from '../store'
-import { gasto, ktok, lastRunOf, usd, useAgentes } from '../agentes'
+import { gasto, ktok, lastRunOf, loQuePide, pendientes, pideAprobacion, usd, useAgentes } from '../agentes'
+import type { Run } from '../agentes'
 import { Salida } from './Salida'
 
 function Shell({ children, onClose, tone }: { children: React.ReactNode; onClose: () => void; tone?: string }) {
@@ -197,6 +198,7 @@ function EnVivo({ id }: { id: string }) {
         {live ? 'Trabajando…' : run ? 'Ejecutar otra vez' : 'Ejecutar ahora'}
       </button>
       {run && <Salida run={run} />}
+      {run && pideAprobacion(run) && <Decidir run={run} />}
       {run && run.status === 'listo' && (
         <p className="run-meta">
           Terminó en {(run.ms / 1000).toFixed(1)} s con {run.modelo.replace('claude-', '')} · {ktok(run.tokens)} tokens · {usd(run.costo)}
@@ -402,6 +404,93 @@ function BrainPanel() {
   )
 }
 
+// Aprobar o rechazar lo que el agente propone; si ya se decidió, lo muestra
+function Decidir({ run }: { run: Run }) {
+  const decidir = useAgentes((s) => s.decidir)
+  if (run.decision)
+    return (
+      <p className={`decidido decidido--${run.decision}`}>
+        {run.decision === 'aprobado' ? <Check size={13} /> : <X size={13} />}
+        {run.decision === 'aprobado' ? 'Aprobado' : 'Rechazado'}
+      </p>
+    )
+  return (
+    <div className="decidir">
+      <button className="decidir__si" onClick={() => decidir(run.id, 'aprobado')}>
+        <Check size={14} />
+        Aprobar
+      </button>
+      <button className="decidir__no" onClick={() => decidir(run.id, 'rechazado')}>
+        Rechazar
+      </button>
+    </div>
+  )
+}
+
+const hace = (at: number) => {
+  const min = Math.round((Date.now() - at) / 60000)
+  return min < 1 ? 'ahora' : min < 60 ? `hace ${min} min` : min < 1440 ? `hace ${Math.round(min / 60)} h` : `hace ${Math.round(min / 1440)} d`
+}
+
+function AprobacionesPanel() {
+  const runs = useAgentes((s) => s.runs)
+  const select = useStore((s) => s.select)
+  const home = useStore((s) => s.home)
+  const pend = pendientes(runs)
+  const hoy0 = new Date(new Date().setHours(0, 0, 0, 0)).getTime()
+  const decididas = runs.filter((r) => r.decision && r.at >= hoy0)
+  return (
+    <Shell onClose={home} tone="#FF5C22">
+      <div className="panel__kicker">
+        <span className="panel__type">Bandeja</span>
+      </div>
+      <h2 className="panel__title panel__title--serif">
+        {pend.length ? (
+          <>
+            {pend.length} {pend.length === 1 ? 'decisión' : 'decisiones'} <em>te esperan.</em>
+          </>
+        ) : (
+          <>
+            Todo <em>al día.</em>
+          </>
+        )}
+      </h2>
+      <p className="panel__lead">Los agentes hacen el trabajo; lo que toca dinero, clientes o la marca lo decide una persona.</p>
+      <div className="inbox">
+        {pend.map((r) => {
+          const m = MEMBER_BY_ID[r.member]
+          const area = AREA_BY_ID[m.area]
+          return (
+            <div key={r.id} className="inbox__item" style={{ ['--c' as string]: area.color }}>
+              <button className="inbox__who" onClick={() => select({ kind: 'member', id: m.id })}>
+                <span className="list__dot" style={{ background: area.color }} />
+                <b>{m.name}</b>
+                <span>{area.name}</span>
+                <small>{hace(r.at)}</small>
+              </button>
+              <p className="inbox__ask">{loQuePide(r)}</p>
+              <Decidir run={r} />
+            </div>
+          )
+        })}
+      </div>
+      {decididas.length > 0 && (
+        <Section title="Decidido hoy">
+          <div className="list">
+            {decididas.map((r) => (
+              <button key={r.id} className="list__row" onClick={() => select({ kind: 'member', id: r.member })}>
+                <span className="list__dot" style={{ background: AREA_BY_ID[MEMBER_BY_ID[r.member].area].color }} />
+                <span className="list__main">{MEMBER_BY_ID[r.member].name}</span>
+                <span className={`list__meta decidido--${r.decision}`}>{r.decision === 'aprobado' ? 'Aprobado' : 'Rechazado'}</span>
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
+    </Shell>
+  )
+}
+
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 
 function GastoPanel() {
@@ -514,5 +603,7 @@ export function Panels() {
       return <PillarPanel id={sel.id} />
     case 'gasto':
       return <GastoPanel />
+    case 'aprobaciones':
+      return <AprobacionesPanel />
   }
 }

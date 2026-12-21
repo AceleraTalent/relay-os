@@ -14,6 +14,7 @@ export type Sel =
   | { kind: 'member'; id: string }
   | { kind: 'tool'; id: string }
   | { kind: 'gasto' }
+  | { kind: 'aprobaciones' }
   | null
 
 export interface Ask {

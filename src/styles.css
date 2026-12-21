@@ -1986,3 +1986,118 @@ button.legend__row:hover {
   min-width: 148px;
   justify-content: center;
 }
+
+/* Aprobaciones */
+.bandeja {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  color: var(--ink-2);
+}
+.bandeja:hover {
+  border-color: var(--cyan);
+  color: var(--ink);
+}
+.bandeja.has {
+  color: var(--ink);
+  border-color: var(--orange);
+}
+.bandeja b {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.decidir {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.decidir button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.decidir__si {
+  background: var(--cyan);
+  color: var(--navy);
+}
+.decidir__no {
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+}
+.decidir__no:hover {
+  border-color: #ff8a8a;
+  color: #ffb3b3;
+}
+.decidido {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.decidido--aprobado {
+  color: #b4dc8c;
+}
+.decidido--rechazado {
+  color: #ff8a8a;
+}
+.inbox {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.inbox__item {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--c);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.inbox__who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+.inbox__who span:not(.list__dot) {
+  color: var(--c);
+  font-size: 12px;
+}
+.inbox__who small {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.inbox__ask {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+/* En pantallas medianas, con una ficha abierta, la consola queda solo con su encabezado */
+@media (max-width: 1500px) {
+  .has-panel .consola__list {
+    display: none;
+  }
+}
