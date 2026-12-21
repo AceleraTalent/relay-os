@@ -236,6 +236,14 @@ Verifica con `npx tsc -b` que compile.
 
 **La app de Mac (para mostrar):** descarga el `.dmg` de GitHub (repo `AceleraTalent/relay-os` → Actions → «App de Mac» → la última ejecución → Artifacts → **Forth-OS-mac-…** (cualquiera de las dos)). Ábrelo, arrastra **Forth OS** a Aplicaciones y ábrela con clic derecho → Abrir la primera vez. Trae dos `.dmg`: `arm64` para Mac con chip Apple (M1 en adelante) y `x64` para Mac Intel.
 
+**Si GitHub no consigue máquina Mac** (pasa cuando están saturadas): en cualquier computador, `npm run mac:zip` deja en `release/` un `.zip` para chip Apple (`arm64`) y otro para Intel. En el Mac: descomprime, mueve **Forth OS** a Aplicaciones y, una sola vez, en la Terminal:
+
+```bash
+xattr -cr "/Applications/Forth OS.app"
+```
+
+Si aun así dice que está dañada: `codesign --force --deep -s - "/Applications/Forth OS.app"`.
+
 **En cualquier computador, desde el repo:**
 
 ```bash
