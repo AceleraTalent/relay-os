@@ -64,10 +64,10 @@ async function abrir() {
     minHeight: 700,
     title: 'Forth OS',
     show: false,
-    // En Mac: vidrio nativo detrás de la app y los botones de ventana dentro de ella
+    // En Mac: los botones de la ventana quedan dentro de la barra de menú del escritorio
     ...(MAC
-      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 18, y: 19 }, vibrancy: 'under-window' as const, visualEffectState: 'active' as const, backgroundColor: '#00000000' }
-      : { backgroundColor: '#0b0d26', autoHideMenuBar: true }),
+      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 8 }, backgroundColor: '#6b8fb3' }
+      : { backgroundColor: '#6b8fb3', autoHideMenuBar: true }),
   })
   win.once('ready-to-show', () => win.show())
   // Los enlaces externos se abren en el navegador

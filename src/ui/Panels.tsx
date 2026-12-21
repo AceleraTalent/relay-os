@@ -432,7 +432,7 @@ const hace = (at: number) => {
   return min < 1 ? 'ahora' : min < 60 ? `hace ${min} min` : min < 1440 ? `hace ${Math.round(min / 60)} h` : `hace ${Math.round(min / 1440)} d`
 }
 
-function AprobacionesPanel() {
+export function AprobacionesPanel() {
   const runs = useAgentes((s) => s.runs)
   const select = useStore((s) => s.select)
   const pend = pendientes(runs)
@@ -492,7 +492,7 @@ function AprobacionesPanel() {
 
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 
-function GastoPanel() {
+export function GastoPanel() {
   const runs = useAgentes((s) => s.runs)
   const select = useStore((s) => s.select)
   const g = gasto(runs)

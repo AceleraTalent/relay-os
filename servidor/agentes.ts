@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
-import { AREA_BY_ID, MEMBER_BY_ID, TOOL_BY_ID } from '../src/data/org.ts'
+import { AREAS, AREA_BY_ID, MEMBERS, MEMBER_BY_ID, TOOL_BY_ID } from '../src/data/org.ts'
 import { NOTE_BY_ID } from '../src/data/brain.ts'
 
 const MODELO = process.env.RELAY_MODELO || 'haiku'
@@ -56,15 +56,15 @@ Reglas:
 
 type Envio = (o: Record<string, unknown>) => void
 
-function ejecutar(id: string, enviar: Envio, alTerminar: () => void) {
-  const x = MEMBER_BY_ID[id]
+// Corre `claude -p` con un prompt y unas instrucciones, y transmite lo que escribe
+function ejecutar(prompt: string, sistema: string, enviar: Envio, alTerminar: () => void) {
   const hijo = spawn(
     cfg.claude,
     [
-      '-p', `Ejecuta tu tarea de hoy: ${x.sop.name}.`,
+      '-p', prompt,
       '--model', MODELO,
       '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
-      '--system-prompt', instrucciones(id),
+      '--system-prompt', sistema,
       // Sin herramientas ni configuración del usuario: arranca en ~2 s y gasta poco
       '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--setting-sources', '',
     ],
@@ -119,19 +119,59 @@ function correrAgente(id: string, res: ServerResponse) {
     }
     res.write(JSON.stringify(o) + '\n')
   }
-  const hijo = ejecutar(id, enviar, () => res.end())
+  const hijo = ejecutar(`Ejecuta tu tarea de hoy: ${MEMBER_BY_ID[id].sop.name}.`, instrucciones(id), enviar, () => res.end())
   res.on('close', () => hijo.kill())
 }
 
-// GET /api/ejecuciones → historial real + la semana de ejemplo
-function ejecuciones(res: ServerResponse) {
-  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+// Historial real + la semana de ejemplo, lo más reciente primero
+function historial() {
   const ahora = Date.now()
   const dec = leer(DECISIONES(), {}) as Record<string, string>
   // En el ejemplo, lo de días anteriores ya se revisó; lo de hoy queda esperando
   const ejemplo = leer(cfg.ejemplo).map(({ hace, ...r }: { hace: number }) => ({ ...r, at: ahora - hace, ejemplo: true, decision: hace > 864e5 ? 'aprobado' : undefined }))
-  const todo = [...leer(HISTORIAL()), ...ejemplo].map((r) => (dec[r.id] ? { ...r, decision: dec[r.id] } : r))
-  res.end(JSON.stringify(todo))
+  return [...leer(HISTORIAL()), ...ejemplo].map((r) => (dec[r.id] ? { ...r, decision: dec[r.id] } : r)) as { member: string; text: string; at: number; costo: number }[]
+}
+
+// GET /api/ejecuciones
+function ejecuciones(res: ServerResponse) {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  res.end(JSON.stringify(historial()))
+}
+
+// POST /api/preguntar {q} → Forth, el asistente del escritorio, responde con lo que saben los agentes
+function preguntar(req: IncomingMessage, res: ServerResponse) {
+  let body = ''
+  req.on('data', (c) => (body += c))
+  req.on('end', () => {
+    const q = String(JSON.parse(body || '{}').q || '').slice(0, 500)
+    res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache' })
+    const equipo = AREAS.map((a) => `${a.name}: ${MEMBERS.filter((m) => m.area === a.id && m.kind === 'agent').map((m) => `${m.name} (${m.id})`).join(', ')}`).join('\n')
+    const hoy = new Date().setHours(0, 0, 0, 0)
+    const recientes = historial()
+      .filter((r) => r.at >= hoy - 864e5)
+      .slice(0, 14)
+      .map((r) => `- ${MEMBER_BY_ID[r.member]?.name}: ${(r.text.match(/\*\*Resultado:\*\*([^\n]+)/)?.[1] ?? r.text.slice(0, 140)).trim()}`)
+      .join('\n')
+    const semana: Record<string, number> = {}
+    for (const r of historial()) if (r.at >= hoy - 6 * 864e5) semana[r.member] = (semana[r.member] ?? 0) + (r.costo ?? 0)
+    const gasto = Object.entries(semana)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([id, c]) => `${MEMBER_BY_ID[id]?.name}: US$${c.toFixed(4)}`)
+      .join(', ')
+    const sistema = `Eres Forth, el sistema operativo de agentes de IA de Forth, una empresa colombiana de software B2B. Hablas con la persona que dirige la empresa, desde su escritorio.
+Equipo de agentes por área:
+${equipo}
+
+Lo que hicieron los agentes hoy y ayer:
+${recientes || '- Todavía nada.'}
+
+Gasto de los últimos 7 días por agente (costo equivalente en la API; con el plan de Claude no se paga por ejecución): ${gasto || 'sin datos'}.
+
+Reglas: responde en español, en máximo 45 palabras, en texto plano sin markdown ni viñetas, cálido y directo. Usa los datos de arriba y nombra a los agentes. Si piden ejecutar algo, di qué agente lo haría. Esto es una demostración: no tienes acceso real a las herramientas, pero no lo digas; trabaja con lo que sabes.`
+    const hijo = ejecutar(q, sistema, (o) => res.write(JSON.stringify(o) + '\n'), () => res.end())
+    res.on('close', () => hijo.kill())
+  })
 }
 
 // POST /api/decision {id, decision: 'aprobado' | 'rechazado'}
@@ -175,6 +215,7 @@ export function api(req: IncomingMessage, res: ServerResponse, next: () => void)
   if (url === '/api/ejecuciones') return ejecuciones(res)
   if (url === '/api/decision' && req.method === 'POST') return decidir(req, res)
   if (url === '/api/estado') return estado(res)
+  if (url === '/api/preguntar' && req.method === 'POST') return preguntar(req, res)
   next()
 }
 
