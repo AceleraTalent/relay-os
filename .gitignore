@@ -6,3 +6,5 @@ dist
 *.tsbuildinfo
 .env*
 datos
+dist-electron
+release

@@ -4,6 +4,7 @@ import { AREAS } from './data/org'
 import { answer } from './data/brain'
 
 export type View = 'radial' | 'pillar' | 'brain'
+export type Seccion = 'mapa' | 'agentes'
 export type Kind = 'pillar' | 'sop' | 'agent' | 'human' | 'tool'
 
 export type Sel =
@@ -25,6 +26,8 @@ export interface Ask {
 }
 
 interface State {
+  seccion: Seccion
+  setSeccion: (s: Seccion) => void
   view: View
   pillar: AreaId
   sel: Sel
@@ -47,6 +50,8 @@ interface State {
 }
 
 export const useStore = create<State>((set, get) => ({
+  seccion: 'mapa',
+  setSeccion: (seccion) => set({ seccion }),
   view: 'radial',
   pillar: 'mkt',
   sel: null,
@@ -63,14 +68,14 @@ export const useStore = create<State>((set, get) => ({
     set({ sel })
   },
   // En celular la ficha taparía el mapa del área: primero se muestra el mapa
-  openPillar: (id) => set({ view: 'pillar', pillar: id, sel: window.innerWidth < 900 ? null : { kind: 'pillar', id }, hovered: null }),
+  openPillar: (id) => set({ seccion: 'mapa', view: 'pillar', pillar: id, sel: window.innerWidth < 900 ? null : { kind: 'pillar', id }, hovered: null }),
   stepPillar: (d) => {
     const i = AREAS.findIndex((a) => a.id === get().pillar)
     const next = AREAS[(i + d + AREAS.length) % AREAS.length].id
     set({ pillar: next, sel: window.innerWidth < 900 ? null : { kind: 'pillar', id: next }, hovered: null })
   },
-  openBrain: () => set({ view: 'brain', sel: { kind: 'brain' }, hovered: null }),
-  home: () => set({ view: 'radial', sel: null, hovered: null }),
+  openBrain: () => set({ seccion: 'mapa', view: 'brain', sel: { kind: 'brain' }, hovered: null }),
+  home: () => set({ seccion: 'mapa', view: 'radial', sel: null, hovered: null }),
   askBrain: (q) => {
     const r = answer(q)
     set({ ask: { q, a: r.a, cites: r.cites, at: performance.now() } })

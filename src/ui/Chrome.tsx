@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ChevronLeft, ChevronRight, CornerDownLeft, Inbox, Maximize2, Minimize2, PanelRight, Play, X } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, CornerDownLeft, Maximize2, Minimize2, PanelRight, Play, X } from 'lucide-react'
 import { AREAS, AREA_BY_ID, MEMBERS, TOOLS } from '../data/org'
 import { NOTES, NOTE_BY_ID, DOMAIN_BY_ID, SUGGESTED } from '../data/brain'
 import { useStore } from '../store'
-import { gasto, ktok, pendientes, resumenDia, usd, useAgentes } from '../agentes'
+import { gasto, ktok, resumenDia, usd, useAgentes } from '../agentes'
 import type { Kind } from '../store'
 
 export function Logo() {
@@ -119,34 +119,18 @@ function AskBar() {
 }
 
 export function TopBar() {
-  const view = useStore((s) => s.view)
-  const home = useStore((s) => s.home)
-  const openBrain = useStore((s) => s.openBrain)
   const setRail = useStore((s) => s.setRail)
   const railOpen = useStore((s) => s.railOpen)
   return (
     <header className="top">
-      <button className="brand" onClick={home} aria-label="Volver al mapa">
-        <Logo />
-        <span className="brand__product">OS</span>
-      </button>
       <AskBar />
       <div className="top__right">
         <ArrancarDia />
-        <Bandeja />
         <Medidor />
-        <div className="seg" role="tablist" aria-label="Vista">
-          <button role="tab" aria-selected={view !== 'brain'} className={view !== 'brain' ? 'is-on' : ''} onClick={home}>
-            Mapa
-          </button>
-          <button role="tab" aria-selected={view === 'brain'} className={view === 'brain' ? 'is-on' : ''} onClick={openBrain}>
-            Cerebro
-          </button>
-        </div>
-        <button className="icon-btn rail-toggle" onClick={() => setRail(!railOpen)} aria-label="Mostrar leyenda y directorio">
+        <button className="icon-btn" onClick={() => setRail(!railOpen)} aria-label="Directorio de agentes" title="Directorio">
           <PanelRight size={15} />
         </button>
-        <FullscreenButton />
+        {!new URLSearchParams(location.search).get('app') && <FullscreenButton />}
       </div>
     </header>
   )
@@ -158,6 +142,7 @@ function ArrancarDia() {
   const dia = useAgentes((s) => s.dia)
   const lanzarDia = useAgentes((s) => s.lanzarDia)
   const home = useStore((s) => s.home)
+  const seccion = useStore((s) => s.seccion)
   const r = dia && resumenDia(runs, dia)
   const busy = !!r && !r.terminado
   return (
@@ -165,7 +150,7 @@ function ArrancarDia() {
       className={`arrancar${busy ? ' is-busy' : ''}`}
       disabled={busy}
       onClick={() => {
-        home()
+        if (seccion === 'mapa') home()
         lanzarDia()
       }}
     >
@@ -202,18 +187,6 @@ export function DiaCard() {
         </motion.div>
       )}
     </AnimatePresence>
-  )
-}
-
-// Lo que espera una decisión humana
-function Bandeja() {
-  const n = useAgentes((s) => pendientes(s.runs).length)
-  const select = useStore((s) => s.select)
-  return (
-    <button className={`bandeja${n ? ' has' : ''}`} onClick={() => select({ kind: 'aprobaciones' })} title="Aprobaciones pendientes" aria-label={`${n} aprobaciones pendientes`}>
-      <Inbox size={15} />
-      {n > 0 && <b>{n}</b>}
-    </button>
   )
 }
 

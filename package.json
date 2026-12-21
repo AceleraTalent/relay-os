@@ -7,9 +7,14 @@
     "start": "vite --open",
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "app": "vite build && node scripts/main.mjs && electron .",
+    "mac": "vite build && node scripts/main.mjs && electron-builder --mac"
   },
   "dependencies": {
+    "@fontsource/eb-garamond": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/outfit": "^5.3.1",
     "framer-motion": "^13.4.1",
     "lucide-react": "^1.47.0",
     "react": "^19.3.0",
@@ -21,7 +26,50 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vite": "^8.3.0"
+  },
+  "main": "dist-electron/main.cjs",
+  "description": "Forth OS: los agentes de IA de la empresa trabajando en vivo con Claude",
+  "author": "AceleraTalent",
+  "build": {
+    "appId": "com.aceleratalent.forthos",
+    "productName": "Forth OS",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "dist-electron/**",
+      "servidor/ejemplo.json",
+      "package.json"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "identity": null
+    },
+    "dmg": {
+      "title": "Forth OS"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png"
+    }
   }
 }

@@ -2,8 +2,7 @@
 // y sus notas del cerebro como contexto. Usa el plan de Claude de quien lo corre: sin API key.
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
 import { AREA_BY_ID, MEMBER_BY_ID, TOOL_BY_ID } from '../src/data/org.ts'
@@ -11,19 +10,24 @@ import { NOTE_BY_ID } from '../src/data/brain.ts'
 
 const MODELO = process.env.RELAY_MODELO || 'haiku'
 
+// Dónde vive cada cosa. En desarrollo: datos/ y servidor/ejemplo.json del proyecto.
+// La app de escritorio lo cambia con configurar() (datos en la carpeta de la app).
 // Historial: las ejecuciones reales van a datos/ejecuciones.json (fuera de git);
 // servidor/ejemplo.json trae una semana de ejecuciones para que la demo abra llena.
-const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
-const DATOS = process.env.RELAY_DATOS || join(RAIZ, 'datos')
-const HISTORIAL = join(DATOS, 'ejecuciones.json')
-const EJEMPLO = join(RAIZ, 'servidor', 'ejemplo.json')
-const DECISIONES = join(DATOS, 'decisiones.json')
+const cfg = {
+  datos: process.env.RELAY_DATOS || join(process.cwd(), 'datos'),
+  ejemplo: join(process.cwd(), 'servidor', 'ejemplo.json'),
+  claude: 'claude',
+}
+export const configurar = (c: Partial<typeof cfg>) => Object.assign(cfg, c)
+const HISTORIAL = () => join(cfg.datos, 'ejecuciones.json')
+const DECISIONES = () => join(cfg.datos, 'decisiones.json')
 
 const leer = (f: string, vacio: unknown = []) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : vacio)
 
 function guardar(run: Record<string, unknown>) {
-  mkdirSync(DATOS, { recursive: true })
-  writeFileSync(HISTORIAL, JSON.stringify([run, ...leer(HISTORIAL)], null, 1))
+  mkdirSync(cfg.datos, { recursive: true })
+  writeFileSync(HISTORIAL(), JSON.stringify([run, ...leer(HISTORIAL())], null, 1))
 }
 
 function instrucciones(id: string) {
@@ -55,7 +59,7 @@ type Envio = (o: Record<string, unknown>) => void
 function ejecutar(id: string, enviar: Envio, alTerminar: () => void) {
   const x = MEMBER_BY_ID[id]
   const hijo = spawn(
-    'claude',
+    cfg.claude,
     [
       '-p', `Ejecuta tu tarea de hoy: ${x.sop.name}.`,
       '--model', MODELO,
@@ -99,10 +103,7 @@ function ejecutar(id: string, enviar: Envio, alTerminar: () => void) {
 }
 
 // POST /api/agente/<id> → respuesta en NDJSON: {t:'texto'} mientras escribe, {t:'fin'} con costo y tokens
-function manejar(req: IncomingMessage, res: ServerResponse, next: () => void) {
-  const m = req.url?.match(/^\/([\w-]+)/)
-  const id = m?.[1]
-  if (req.method !== 'POST' || !id || !MEMBER_BY_ID[id]) return next()
+function correrAgente(id: string, res: ServerResponse) {
   if (MEMBER_BY_ID[id].kind !== 'agent') {
     res.statusCode = 400
     return res.end('Las personas no se ejecutan: solo los agentes.')
@@ -122,35 +123,66 @@ function manejar(req: IncomingMessage, res: ServerResponse, next: () => void) {
   res.on('close', () => hijo.kill())
 }
 
+// GET /api/ejecuciones → historial real + la semana de ejemplo
+function ejecuciones(res: ServerResponse) {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  const ahora = Date.now()
+  const dec = leer(DECISIONES(), {}) as Record<string, string>
+  // En el ejemplo, lo de días anteriores ya se revisó; lo de hoy queda esperando
+  const ejemplo = leer(cfg.ejemplo).map(({ hace, ...r }: { hace: number }) => ({ ...r, at: ahora - hace, ejemplo: true, decision: hace > 864e5 ? 'aprobado' : undefined }))
+  const todo = [...leer(HISTORIAL()), ...ejemplo].map((r) => (dec[r.id] ? { ...r, decision: dec[r.id] } : r))
+  res.end(JSON.stringify(todo))
+}
+
+// POST /api/decision {id, decision: 'aprobado' | 'rechazado'}
+function decidir(req: IncomingMessage, res: ServerResponse) {
+  let body = ''
+  req.on('data', (c) => (body += c))
+  req.on('end', () => {
+    const { id, decision } = JSON.parse(body || '{}')
+    if (!id || !['aprobado', 'rechazado'].includes(decision)) {
+      res.statusCode = 400
+      return res.end('Falta id o decisión')
+    }
+    mkdirSync(cfg.datos, { recursive: true })
+    writeFileSync(DECISIONES(), JSON.stringify({ ...leer(DECISIONES(), {}), [id]: decision }, null, 1))
+    res.end('ok')
+  })
+}
+
+// GET /api/estado → si Claude Code está disponible en este computador y qué versión
+let version: Promise<string | null> | null = null
+function estado(res: ServerResponse) {
+  version ??= new Promise((ok) => {
+    const h = spawn(cfg.claude, ['--version'])
+    let out = ''
+    h.stdout.on('data', (b: Buffer) => (out += b))
+    h.on('error', () => ok(null))
+    h.on('close', (c) => ok(c === 0 ? out.trim().split(' ')[0] : null))
+  })
+  version.then((v) => {
+    if (!v) version = null // reintenta la próxima vez
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.end(JSON.stringify({ claude: v, modelo: MODELO }))
+  })
+}
+
+// Un solo manejador para todo /api: lo usan Vite (desarrollo) y la app de escritorio
+export function api(req: IncomingMessage, res: ServerResponse, next: () => void) {
+  const url = (req.url || '').split('?')[0]
+  const m = url.match(/^\/api\/agente\/([\w-]+)$/)
+  if (m && req.method === 'POST' && MEMBER_BY_ID[m[1]]) return correrAgente(m[1], res)
+  if (url === '/api/ejecuciones') return ejecuciones(res)
+  if (url === '/api/decision' && req.method === 'POST') return decidir(req, res)
+  if (url === '/api/estado') return estado(res)
+  next()
+}
+
 export function agentes(): Plugin {
   return {
     name: 'relay-agentes',
     configureServer(server) {
-      server.middlewares.use('/api/agente', manejar)
-      server.middlewares.use('/api/ejecuciones', (_req, res) => {
-        res.setHeader('Content-Type', 'application/json; charset=utf-8')
-        const ahora = Date.now()
-        const dec = leer(DECISIONES, {}) as Record<string, string>
-        // En el ejemplo, lo de días anteriores ya se revisó; lo de hoy queda esperando
-        const ejemplo = leer(EJEMPLO).map(({ hace, ...r }: { hace: number }) => ({ ...r, at: ahora - hace, ejemplo: true, decision: hace > 864e5 ? 'aprobado' : undefined }))
-        const todo = [...leer(HISTORIAL), ...ejemplo].map((r) => (dec[r.id] ? { ...r, decision: dec[r.id] } : r))
-        res.end(JSON.stringify(todo))
-      })
-      // POST /api/decision {id, decision: 'aprobado' | 'rechazado'}
-      server.middlewares.use('/api/decision', (req, res) => {
-        let body = ''
-        req.on('data', (c) => (body += c))
-        req.on('end', () => {
-          const { id, decision } = JSON.parse(body || '{}')
-          if (!id || !['aprobado', 'rechazado'].includes(decision)) {
-            res.statusCode = 400
-            return res.end('Falta id o decisión')
-          }
-          mkdirSync(DATOS, { recursive: true })
-          writeFileSync(DECISIONES, JSON.stringify({ ...leer(DECISIONES, {}), [id]: decision }, null, 1))
-          res.end('ok')
-        })
-      })
+      server.middlewares.use(api)
     },
   }
 }

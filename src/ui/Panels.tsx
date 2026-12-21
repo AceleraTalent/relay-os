@@ -435,12 +435,11 @@ const hace = (at: number) => {
 function AprobacionesPanel() {
   const runs = useAgentes((s) => s.runs)
   const select = useStore((s) => s.select)
-  const home = useStore((s) => s.home)
   const pend = pendientes(runs)
   const hoy0 = new Date(new Date().setHours(0, 0, 0, 0)).getTime()
   const decididas = runs.filter((r) => r.decision && r.at >= hoy0)
   return (
-    <Shell onClose={home} tone="#FF5C22">
+    <Shell onClose={() => select(null)} tone="#FF5C22">
       <div className="panel__kicker">
         <span className="panel__type">Bandeja</span>
       </div>
@@ -496,7 +495,6 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 function GastoPanel() {
   const runs = useAgentes((s) => s.runs)
   const select = useStore((s) => s.select)
-  const home = useStore((s) => s.home)
   const g = gasto(runs)
   const maxDia = Math.max(...g.dias.map((d) => d.costo), 1e-9)
   const porArea = AREAS.map((a) => ({ a, v: g.semanaRuns.filter((r) => MEMBER_BY_ID[r.member].area === a.id).reduce((s, r) => s + r.costo, 0) }))
@@ -512,7 +510,7 @@ function GastoPanel() {
     .sort((a, b) => b.v - a.v)
     .slice(0, 5)
   return (
-    <Shell onClose={home} tone="#FF5C22">
+    <Shell onClose={() => select(null)} tone="#FF5C22">
       <div className="panel__kicker">
         <span className="panel__type">Gasto</span>
       </div>
