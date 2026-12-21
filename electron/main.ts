@@ -1,5 +1,5 @@
 // La app de escritorio: un servidor local con la misma API que usa Vite, y una ventana de vidrio.
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, screen, shell } from 'electron'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -57,17 +57,23 @@ async function abrir() {
   configurar({ claude, datos: join(app.getPath('userData'), 'datos'), ejemplo: join(base, 'servidor', 'ejemplo.json') })
   const puerto = await servidor(join(base, 'dist'))
 
+  // La ventana es transparente y cubre la pantalla: entre las ventanas de Forth se ve el fondo de pantalla
+  // de quien la usa, como en Hyprland. Se arrastra desde la barra de arriba.
+  const { x, y, width, height } = screen.getPrimaryDisplay().workArea
   const win = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 1100,
-    minHeight: 700,
+    x,
+    y,
+    width,
+    height,
+    minWidth: 1000,
+    minHeight: 640,
     title: 'Forth OS',
     show: false,
-    // En Mac: los botones de la ventana quedan dentro de la barra de menú del escritorio
-    ...(MAC
-      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 8 }, backgroundColor: '#6b8fb3' }
-      : { backgroundColor: '#6b8fb3', autoHideMenuBar: true }),
+    frame: false,
+    transparent: true,
+    hasShadow: false,
+    backgroundColor: '#00000000',
+    ...(MAC ? {} : { autoHideMenuBar: true }),
   })
   win.once('ready-to-show', () => win.show())
   // Los enlaces externos se abren en el navegador

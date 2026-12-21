@@ -6,7 +6,7 @@ Es una demo para un video tutorial y no está pensada para producción. Inspirad
 
 ![Forth OS](docs/escritorio.png)
 
-El estilo es el de un escritorio Hyprland: ventanas de vidrio translúcido en mosaico sobre una foto, borde degradado en la ventana activa, una barra flotante con tres espacios de trabajo (1 mapa · 2 agentes · 3 gasto), un lanzador (⌘/Ctrl + Espacio) para pedirle cosas a **Forth** y notificaciones. «Arrancar el día» abre el espacio 2, donde las terminales de seis agentes trabajan a la vez:
+El estilo es el de un escritorio Hyprland: ventanas de vidrio translúcido en mosaico sobre el fondo de pantalla de tu computador (la app de escritorio es una ventana transparente; en el navegador se usa una foto), borde degradado en la ventana activa, una barra flotante con tres espacios de trabajo (1 mapa · 2 agentes · 3 gasto), un lanzador (⌘/Ctrl + Espacio) para pedirle cosas a **Forth** y notificaciones. «Arrancar el día» abre el espacio 2, donde las terminales de seis agentes trabajan a la vez:
 
 ![Agentes en vivo](docs/agentes-en-vivo.png)
 

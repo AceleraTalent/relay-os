@@ -211,6 +211,11 @@ function Barra() {
           <i className={`wbar__punto ${claude ? 'is-ok' : claude === null ? 'is-mal' : ''}`} /> {claude ? `claude ${claude}` : claude === null ? 'sin claude' : 'claude…'}
         </span>
         <Reloj />
+        {APP && (
+          <button className="wbar__salir" onClick={() => window.close()} aria-label="Cerrar Forth OS" title="Cerrar Forth OS">
+            <X size={12} />
+          </button>
+        )}
       </div>
     </nav>
   )
@@ -406,6 +411,10 @@ export function Hypr() {
   const escenario = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   useAvisos()
+  // En la app la ventana es transparente: el fondo es el escritorio de quien la usa
+  useEffect(() => {
+    if (APP) document.body.style.background = 'transparent'
+  }, [])
 
   useLayoutEffect(() => {
     const el = escenario.current!
