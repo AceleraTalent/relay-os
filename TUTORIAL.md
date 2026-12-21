@@ -7,9 +7,9 @@ Relay Brain, el mapa de los agentes de IA de Forth, convertido en una app de Mac
 ```txt
 Quiero convertir Relay Brain, el mapa de los agentes de IA de Forth, en un sistema operativo donde los agentes trabajen de verdad con Claude Code usando mi plan (sin API keys). Lo vamos a hacer por partes, en esta carpeta.
 
-Antes de empezar, comprueba que tengo todo: Node 22 o más nuevo, npm, Git, el comando `gh` con sesión en GitHub y acceso al repo privado AceleraTalent/relay-os, y Claude Code con sesión de un plan Pro o Max (`claude -p "di hola"` tiene que responder sin pedir login). Si falta algo, dime exactamente cómo instalarlo y espera a que te confirme.
+Antes de empezar, comprueba que tengo todo: Node 22 o más nuevo, npm, Git y Claude Code con sesión de un plan Pro o Max (`claude -p "di hola"` tiene que responder sin pedir login). Si falta algo, dime exactamente cómo instalarlo y espera a que te confirme.
 
-Si está todo, clona AceleraTalent/relay-os en esta carpeta (no en una subcarpeta), crea una rama `grabacion` desde el tag `paso-0` (ese es Relay Brain tal como lo tenemos hoy) e instala las dependencias con `npm install`. Comprueba con `npx tsc -b` que compile y dime en dos líneas qué tiene el proyecto: el mapa (src/data/org.ts) y el cerebro de notas (src/data/brain.ts).
+Si está todo, clona https://github.com/AceleraTalent/relay-os en esta carpeta (no en una subcarpeta), crea una rama `grabacion` desde el tag `paso-0` (ese es Relay Brain tal como lo tenemos hoy) e instala las dependencias con `npm install`. Comprueba con `npx tsc -b` que compile y dime en dos líneas qué tiene el proyecto: el mapa (src/data/org.ts) y el cerebro de notas (src/data/brain.ts).
 
 No dejes el servidor corriendo: yo lo arranco con `npm start` en otra terminal. Para probar, arráncalo en segundo plano y ciérralo al terminar.
 ```
@@ -116,4 +116,4 @@ En otra terminal, dentro de la carpeta del proyecto:
 npm run app
 ```
 
-Se abre la app de escritorio. Para la versión web: `npm start` y abrir en el navegador http://localhost:5173. El `.dmg` para instalar en el Mac se descarga del repo AceleraTalent/relay-os: Actions → la última compilación → Artifacts (descomprimir, abrir el `.dmg`, arrastrar Forth OS a Aplicaciones y abrirla con clic derecho → Abrir la primera vez).
+Se abre la app de escritorio. Para la versión web: `npm start` y abrir en el navegador http://localhost:5173. El `.dmg` para instalar en el Mac se descarga de https://github.com/AceleraTalent/relay-os: Actions → la última compilación → Artifacts (descomprimir, abrir el `.dmg`, arrastrar Forth OS a Aplicaciones y abrirla con clic derecho → Abrir la primera vez).
