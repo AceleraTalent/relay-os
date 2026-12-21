@@ -211,7 +211,7 @@ Convierte esto en una app de escritorio para Mac con Electron, sin perder la ver
 Verifica con `npx tsc -b` que compile.
 ```
 
-**Qué debe verse:** `npm run app` abre Forth OS en su propia ventana. En el Mac, con `npm run mac` se genera el `.dmg` en `release/` (o se descarga de GitHub: Actions → «App de Mac» → Artifacts → Forth-OS-mac).
+**Qué debe verse:** `npm run app` abre Forth OS en su propia ventana. En el Mac, con `npm run mac` se genera el `.dmg` en `release/` (o se descarga de GitHub: Actions → «App de Mac» → Artifacts → Forth-OS-mac-…).
 
 **Si falla:** `git checkout paso-6`.
 
@@ -234,7 +234,7 @@ Verifica con `npx tsc -b` que compile.
 
 ## Resultado final
 
-**La app de Mac (para mostrar):** descarga el `.dmg` de GitHub (repo `AceleraTalent/relay-os` → Actions → «App de Mac» → la última ejecución → Artifacts → **Forth-OS-mac**). Ábrelo, arrastra **Forth OS** a Aplicaciones y ábrela con clic derecho → Abrir la primera vez. Trae dos `.dmg`: `arm64` para Mac con chip Apple (M1 en adelante) y `x64` para Mac Intel.
+**La app de Mac (para mostrar):** descarga el `.dmg` de GitHub (repo `AceleraTalent/relay-os` → Actions → «App de Mac» → la última ejecución → Artifacts → **Forth-OS-mac-…** (cualquiera de las dos)). Ábrelo, arrastra **Forth OS** a Aplicaciones y ábrela con clic derecho → Abrir la primera vez. Trae dos `.dmg`: `arm64` para Mac con chip Apple (M1 en adelante) y `x64` para Mac Intel.
 
 **En cualquier computador, desde el repo:**
 

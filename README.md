@@ -8,7 +8,7 @@ Es una demo para un video tutorial y no está pensada para producción. Inspirad
 
 ## La app de Mac
 
-Cada push a `main` compila el `.dmg` en GitHub Actions: pestaña **Actions** → «App de Mac» → la última ejecución → **Artifacts** → `Forth-OS-mac` (trae `arm64` para chip Apple y `x64` para Intel). No va firmada: la primera vez se abre con clic derecho → Abrir.
+Cada push a `main` compila el `.dmg` en GitHub Actions: pestaña **Actions** → «App de Mac» → la última ejecución → **Artifacts** → `Forth-OS-mac-…` (trae `arm64` para chip Apple y `x64` para Intel). No va firmada: la primera vez se abre con clic derecho → Abrir.
 
 ## Arrancar desde el código
 
