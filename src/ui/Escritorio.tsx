@@ -90,7 +90,7 @@ function Terminal({ run, i }: { run: Run; i: number }) {
             <span className={`decidido--${run.decision}`}>{run.decision === 'aprobado' ? '✓ Aprobado' : '✗ Rechazado'}</span>
           ) : (
             <>
-              <span className="term__flag">⚑ Espera tu aprobación</span>
+              <span className="term__flag">⚑ Pide aprobación</span>
               <button className="term__si" onClick={() => decidir(run.id, 'aprobado')}>
                 Aprobar
               </button>

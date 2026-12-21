@@ -1,0 +1,29 @@
+# Compila la app de Mac (.dmg para Apple Silicon e Intel) en una máquina macOS de GitHub.
+# El resultado queda en la pestaña Actions → la ejecución → Artifacts → «Forth-OS-mac».
+name: App de Mac
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc -b
+      # Sin firma de Apple: en el Mac se abre la primera vez con clic derecho → Abrir
+      - run: npm run mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forth-OS-mac
+          path: release/*.dmg
+          retention-days: 30

@@ -2796,3 +2796,21 @@ body {
     animation: none;
   }
 }
+/* En el escritorio, la tarjeta del día va arriba a la derecha y más opaca para leerse sobre las terminales */
+.stage--agentes .dia {
+  left: auto;
+  right: 4px;
+  top: 0;
+  translate: none;
+  width: min(470px, 46%);
+  background: rgba(14, 16, 44, 0.9);
+}
+.term__flag {
+  white-space: nowrap;
+}
+.term__title {
+  flex: 1;
+}
+.term--corriendo .term__title span {
+  display: none;
+}
