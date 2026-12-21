@@ -13,6 +13,7 @@ export type Sel =
   | { kind: 'sop'; id: string }
   | { kind: 'member'; id: string }
   | { kind: 'tool'; id: string }
+  | { kind: 'gasto' }
   | null
 
 export interface Ask {

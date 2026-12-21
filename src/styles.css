@@ -1833,3 +1833,87 @@ button.legend__row:hover {
   line-height: 1.45;
   color: var(--ink-2);
 }
+
+/* Medidor de gasto en la barra superior */
+.medidor {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s;
+}
+.medidor:hover {
+  border-color: var(--orange);
+  background: rgba(255, 92, 34, 0.08);
+}
+.medidor__k {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.medidor b {
+  color: var(--orange);
+  font-weight: 600;
+}
+.medidor__t {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+/* Barras por día */
+.dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  height: 110px;
+  align-items: end;
+}
+.dias__col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+.dias__bar {
+  width: 100%;
+  border-radius: 5px 5px 2px 2px;
+  background: rgba(176, 229, 238, 0.35);
+  transition: height 0.4s;
+}
+.dias__col.is-hoy .dias__bar {
+  background: var(--orange);
+}
+.dias__lbl {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.dias__col.is-hoy .dias__lbl {
+  color: var(--ink);
+}
+.stats--gasto b {
+  font-family: var(--sans);
+  font-size: 17px;
+  color: var(--ink);
+}
+.stats--gasto > div:first-child b {
+  color: var(--orange);
+}
+.bars--gasto .bar {
+  grid-template-columns: 92px 1fr 74px;
+}
+.bars--gasto .bar:hover {
+  background: none;
+}
+.bars--gasto .bar__v {
+  text-align: right;
+  font-size: 12px;
+}
+.consola__list {
+  max-height: min(430px, 55vh);
+  overflow-y: auto;
+}

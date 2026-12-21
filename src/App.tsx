@@ -5,10 +5,15 @@ import { Panels } from './ui/Panels'
 import { AnswerCard, Rail, StageControls, TopBar } from './ui/Chrome'
 import { useStore } from './store'
 import { Consola } from './ui/Consola'
+import { useAgentes } from './agentes'
 
 export default function App() {
   const sel = useStore((s) => s.sel)
   const view = useStore((s) => s.view)
+
+  useEffect(() => {
+    useAgentes.getState().cargar()
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

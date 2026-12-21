@@ -11,10 +11,12 @@ export interface Run {
   tokens: number
   ms: number
   modelo: string
+  ejemplo?: boolean
 }
 
 interface AgentesState {
   runs: Run[]
+  cargar: () => Promise<void>
   lanzar: (member: string) => void
 }
 
@@ -26,6 +28,11 @@ export const useAgentes = create<AgentesState>((set, get) => {
 
   return {
     runs: [],
+    // Historial guardado en el servidor (incluye una semana de ejemplo)
+    cargar: async () => {
+      const r = await fetch('/api/ejecuciones')
+      if (r.ok) set({ runs: [...get().runs.filter((x) => x.status === 'corriendo'), ...(await r.json())] })
+    },
     lanzar: async (member) => {
       // Un agente no corre dos veces a la vez
       if (get().runs.some((r) => r.member === member && r.status === 'corriendo')) return
@@ -59,3 +66,33 @@ export const useAgentes = create<AgentesState>((set, get) => {
 })
 
 export const lastRunOf = (runs: Run[], member: string) => runs.find((r) => r.member === member)
+
+// ——— Gasto
+const DIA = 86400e3
+export const inicioDeHoy = () => new Date(new Date().setHours(0, 0, 0, 0)).getTime()
+
+export function gasto(runs: Run[]) {
+  const hoy0 = inicioDeHoy()
+  const hechas = runs.filter((r) => r.status === 'listo')
+  const hoy = hechas.filter((r) => r.at >= hoy0)
+  const semana = hechas.filter((r) => r.at >= hoy0 - 6 * DIA)
+  const sum = (l: Run[]) => l.reduce((s, r) => s + r.costo, 0)
+  const dias = Array.from({ length: 7 }, (_, i) => {
+    const d0 = hoy0 - (6 - i) * DIA
+    return { d0, costo: sum(semana.filter((r) => r.at >= d0 && r.at < d0 + DIA)) }
+  })
+  return {
+    hoy: sum(hoy),
+    tokensHoy: hoy.reduce((s, r) => s + r.tokens, 0),
+    semana: sum(semana),
+    ejecucionesSemana: semana.length,
+    mes: (sum(semana) / 7) * 30,
+    dias,
+    semanaRuns: semana,
+  }
+}
+
+export const usd = (v: number) =>
+  'US$' + v.toLocaleString('es-CO', { minimumFractionDigits: v && v < 0.1 ? 4 : 2, maximumFractionDigits: v && v < 0.1 ? 4 : 2 })
+
+export const ktok = (n: number) => (n >= 1000 ? `${(n / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} k` : `${n}`)

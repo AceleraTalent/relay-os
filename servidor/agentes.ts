@@ -1,12 +1,29 @@
 // Pone a trabajar a los agentes de verdad: cada ejecución es un `claude -p` con el SOP del agente
 // y sus notas del cerebro como contexto. Usa el plan de Claude de quien lo corre: sin API key.
 import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
-import { AREA_BY_ID, MEMBER_BY_ID, TOOL_BY_ID } from '../src/data/org'
-import { NOTE_BY_ID } from '../src/data/brain'
+import { AREA_BY_ID, MEMBER_BY_ID, TOOL_BY_ID } from '../src/data/org.ts'
+import { NOTE_BY_ID } from '../src/data/brain.ts'
 
 const MODELO = process.env.RELAY_MODELO || 'haiku'
+
+// Historial: las ejecuciones reales van a datos/ejecuciones.json (fuera de git);
+// servidor/ejemplo.json trae una semana de ejecuciones para que la demo abra llena.
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
+const DATOS = process.env.RELAY_DATOS || join(RAIZ, 'datos')
+const HISTORIAL = join(DATOS, 'ejecuciones.json')
+const EJEMPLO = join(RAIZ, 'servidor', 'ejemplo.json')
+
+const leer = (f: string) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : [])
+
+function guardar(run: Record<string, unknown>) {
+  mkdirSync(DATOS, { recursive: true })
+  writeFileSync(HISTORIAL, JSON.stringify([run, ...leer(HISTORIAL)], null, 1))
+}
 
 function instrucciones(id: string) {
   const x = MEMBER_BY_ID[id]
@@ -90,8 +107,16 @@ function manejar(req: IncomingMessage, res: ServerResponse, next: () => void) {
     return res.end('Las personas no se ejecutan: solo los agentes.')
   }
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache' })
-  const enviar: Envio = (o) => res.write(JSON.stringify(o) + '\n')
-  const hijo = ejecutar(id, enviar, () => res.end())
+  const run = { id: `${Date.now()}`, member: id, text: '', status: 'corriendo', at: Date.now(), costo: 0, tokens: 0, ms: 0, modelo: '' }
+  const enviar: Envio = (o) => {
+    if (o.t === 'texto') run.text += o.d
+    if (o.t === 'fin') Object.assign(run, { status: o.ok ? 'listo' : 'error', costo: o.costo, tokens: o.tokens, ms: o.ms, modelo: o.modelo })
+    res.write(JSON.stringify(o) + '\n')
+  }
+  const hijo = ejecutar(id, enviar, () => {
+    if (run.status === 'listo') guardar(run)
+    res.end()
+  })
   res.on('close', () => hijo.kill())
 }
 
@@ -100,6 +125,12 @@ export function agentes(): Plugin {
     name: 'relay-agentes',
     configureServer(server) {
       server.middlewares.use('/api/agente', manejar)
+      server.middlewares.use('/api/ejecuciones', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        const ahora = Date.now()
+        const ejemplo = leer(EJEMPLO).map(({ hace, ...r }: { hace: number }) => ({ ...r, at: ahora - hace, ejemplo: true }))
+        res.end(JSON.stringify([...leer(HISTORIAL), ...ejemplo]))
+      })
     },
   }
 }

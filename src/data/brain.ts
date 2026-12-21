@@ -1,6 +1,6 @@
 // La base de conocimiento de ejemplo: notas por dominio, enlaces entre ellas y una búsqueda local
 // que simula la recuperación por similitud (en producción sería pgvector en Supabase).
-import { MEMBERS } from './org'
+import { MEMBERS } from './org.ts'
 
 export type DomainId = 'mkt' | 'lds' | 'cnt' | 'fin' | 'est' | 'ops' | 'brand'
 

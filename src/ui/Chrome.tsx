@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, CornerDownLeft, Maximize2, Minimi
 import { AREAS, AREA_BY_ID, MEMBERS, TOOLS } from '../data/org'
 import { NOTES, NOTE_BY_ID, DOMAIN_BY_ID, SUGGESTED } from '../data/brain'
 import { useStore } from '../store'
-import { useAgentes } from '../agentes'
+import { gasto, ktok, usd, useAgentes } from '../agentes'
 import type { Kind } from '../store'
 
 export function Logo() {
@@ -132,6 +132,7 @@ export function TopBar() {
       </button>
       <AskBar />
       <div className="top__right">
+        <Medidor />
         <div className="seg" role="tablist" aria-label="Vista">
           <button role="tab" aria-selected={view !== 'brain'} className={view !== 'brain' ? 'is-on' : ''} onClick={home}>
             Mapa
@@ -146,6 +147,20 @@ export function TopBar() {
         <FullscreenButton />
       </div>
     </header>
+  )
+}
+
+// Gasto de hoy siempre a la vista; abre el panel con el desglose
+function Medidor() {
+  const runs = useAgentes((s) => s.runs)
+  const select = useStore((s) => s.select)
+  const g = gasto(runs)
+  return (
+    <button className="medidor" onClick={() => select({ kind: 'gasto' })} title="Ver el gasto de los agentes">
+      <span className="medidor__k">Hoy</span>
+      <b>{usd(g.hoy)}</b>
+      <span className="medidor__t">{ktok(g.tokensHoy)} tokens</span>
+    </button>
   )
 }
 

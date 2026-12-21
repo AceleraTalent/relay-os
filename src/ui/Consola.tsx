@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, ChevronDown, TriangleAlert } from 'lucide-react'
 import { AREA_BY_ID, MEMBER_BY_ID } from '../data/org'
-import { useAgentes } from '../agentes'
+import { usd, useAgentes } from '../agentes'
 import type { Run } from '../agentes'
 import { useStore } from '../store'
 
@@ -35,7 +35,7 @@ function Fila({ r }: { r: Run }) {
         <b>{m.name}</b>
         <span className="cfila__area">{area.name}</span>
         <span className="cfila__st">
-          {r.status === 'corriendo' ? 'trabajando' : r.status === 'listo' ? <><Check size={12} />{(r.ms / 1000).toFixed(1)} s</> : <><TriangleAlert size={12} />error</>}
+          {r.status === 'corriendo' ? 'trabajando' : r.status === 'listo' ? <><Check size={12} />{(r.ms / 1000).toFixed(1)} s · {usd(r.costo)}</> : <><TriangleAlert size={12} />error</>}
         </span>
       </span>
       <span className="cfila__txt">{resumen(r) || 'Leyendo sus notas del cerebro…'}</span>
@@ -48,7 +48,7 @@ export function Consola() {
   const [open, setOpen] = useState(true)
   if (!runs.length) return null
   const busy = runs.filter((r) => r.status === 'corriendo')
-  const list = runs.slice(0, 6)
+  const list = runs.slice(0, Math.max(3, busy.length))
   return (
     <div className={`consola${open ? '' : ' is-closed'}`}>
       <button className="consola__head" onClick={() => setOpen(!open)}>

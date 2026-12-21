@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, BookOpen, Database, FileText, Play, Search, Wrench, X } from 'lucide-react'
-import { AREA_BY_ID, LEVEL_LABEL, MEMBERS, MEMBER_BY_ID, TOOL_BY_ID } from '../data/org'
+import { AREAS, AREA_BY_ID, LEVEL_LABEL, MEMBERS, MEMBER_BY_ID, TOOL_BY_ID } from '../data/org'
 import type { AreaId, Level } from '../data/org'
 import { CHUNK_COUNT, DOMAINS, DOMAIN_BY_ID, LINK_COUNT, NOTES, NOTE_BY_ID } from '../data/brain'
 import type { DomainId } from '../data/brain'
 import { useStore } from '../store'
-import { lastRunOf, useAgentes } from '../agentes'
+import { gasto, ktok, lastRunOf, usd, useAgentes } from '../agentes'
 import { Salida } from './Salida'
 
 function Shell({ children, onClose, tone }: { children: React.ReactNode; onClose: () => void; tone?: string }) {
@@ -197,7 +197,11 @@ function EnVivo({ id }: { id: string }) {
         {live ? 'Trabajando…' : run ? 'Ejecutar otra vez' : 'Ejecutar ahora'}
       </button>
       {run && <Salida run={run} />}
-      {run && run.status === 'listo' && <p className="run-meta">Terminó en {(run.ms / 1000).toFixed(1)} s con {run.modelo.replace('claude-', '')}</p>}
+      {run && run.status === 'listo' && (
+        <p className="run-meta">
+          Terminó en {(run.ms / 1000).toFixed(1)} s con {run.modelo.replace('claude-', '')} · {ktok(run.tokens)} tokens · {usd(run.costo)}
+        </p>
+      )}
     </Section>
   )
 }
@@ -398,6 +402,100 @@ function BrainPanel() {
   )
 }
 
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+
+function GastoPanel() {
+  const runs = useAgentes((s) => s.runs)
+  const select = useStore((s) => s.select)
+  const home = useStore((s) => s.home)
+  const g = gasto(runs)
+  const maxDia = Math.max(...g.dias.map((d) => d.costo), 1e-9)
+  const porArea = AREAS.map((a) => ({ a, v: g.semanaRuns.filter((r) => MEMBER_BY_ID[r.member].area === a.id).reduce((s, r) => s + r.costo, 0) }))
+  const maxArea = Math.max(...porArea.map((x) => x.v), 1e-9)
+  const porAgente = Object.values(
+    g.semanaRuns.reduce<Record<string, { id: string; v: number; n: number }>>((acc, r) => {
+      const x = (acc[r.member] ||= { id: r.member, v: 0, n: 0 })
+      x.v += r.costo
+      x.n++
+      return acc
+    }, {}),
+  )
+    .sort((a, b) => b.v - a.v)
+    .slice(0, 5)
+  return (
+    <Shell onClose={home} tone="#FF5C22">
+      <div className="panel__kicker">
+        <span className="panel__type">Gasto</span>
+      </div>
+      <h2 className="panel__title panel__title--serif">
+        Lo que cuestan <em>tus agentes.</em>
+      </h2>
+      <p className="panel__lead">{g.ejecucionesSemana} ejecuciones en los últimos 7 días. Cada una queda registrada con sus tokens y su costo.</p>
+
+      <div className="stats stats--gasto">
+        <div>
+          <b>{usd(g.hoy)}</b>
+          <span>hoy</span>
+        </div>
+        <div>
+          <b>{usd(g.semana)}</b>
+          <span>esta semana</span>
+        </div>
+        <div>
+          <b>{usd(g.mes)}</b>
+          <span>al mes, a este ritmo</span>
+        </div>
+      </div>
+
+      <Section title="Últimos 7 días">
+        <div className="dias">
+          {g.dias.map((d, i) => (
+            <div key={d.d0} className={`dias__col${i === 6 ? ' is-hoy' : ''}`} title={usd(d.costo)}>
+              <span className="dias__bar" style={{ height: `${Math.max(3, (d.costo / maxDia) * 100)}%` }} />
+              <span className="dias__lbl">{i === 6 ? 'hoy' : DIAS[new Date(d.d0).getDay()]}</span>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Por área, esta semana">
+        <div className="bars bars--gasto">
+          {porArea.map(({ a, v }) => (
+            <div key={a.id} className="bar">
+              <span className="bar__name">{a.name}</span>
+              <span className="bar__track">
+                <span style={{ width: `${(v / maxArea) * 100}%`, background: a.color }} />
+              </span>
+              <span className="bar__v">{usd(v)}</span>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Los que más gastan">
+        <div className="list">
+          {porAgente.map((x) => {
+            const m = MEMBER_BY_ID[x.id]
+            return (
+              <button key={x.id} className="list__row" onClick={() => select({ kind: 'member', id: x.id })}>
+                <span className="list__dot" style={{ background: AREA_BY_ID[m.area].color }} />
+                <span className="list__main">{m.name}</span>
+                <span className="list__meta">
+                  {x.n} × · {usd(x.v)}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </Section>
+      <p className="fine">
+        Costo equivalente en la API de Claude, según lo que reporta Claude Code en cada ejecución. Con un plan de Claude no pagas por ejecución: se
+        descuenta de tu límite de uso.
+      </p>
+    </Shell>
+  )
+}
+
 export function Panels() {
   const sel = useStore((s) => s.sel)
   if (!sel) return null
@@ -414,5 +512,7 @@ export function Panels() {
       return <ToolPanel id={sel.id} />
     case 'pillar':
       return <PillarPanel id={sel.id} />
+    case 'gasto':
+      return <GastoPanel />
   }
 }
