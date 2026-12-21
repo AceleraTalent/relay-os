@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { AREA_BY_ID, MEMBER_BY_ID } from '../data/org'
 import { NOTE_BY_ID } from '../data/brain'
 import { useStore } from '../store'
+import { useAgentes } from '../agentes'
 import { Brain } from './Brain'
 import { EDGES, H, NODES, NODE_BY_ID, W, introLayout, layoutFor, related } from './model'
 import type { GNode, Pos } from './model'
@@ -86,6 +87,9 @@ export function Graph() {
   const select = useStore((s) => s.select)
   const openPillar = useStore((s) => s.openPillar)
   const openBrain = useStore((s) => s.openBrain)
+  // Agentes que están trabajando ahora mismo
+  const runs = useAgentes((s) => s.runs)
+  const running = useMemo(() => new Set(runs.filter((r) => r.status === 'corriendo').map((r) => r.member)), [runs])
 
   const target = useMemo(() => layoutFor(view, pillar), [view, pillar])
   const L = useTween(target, INTRO, reducedMotion)
@@ -193,7 +197,8 @@ export function Graph() {
         {NODES.map((n) => {
           const p = L.nodes[n.id]
           if (!vis(n) || p.o < 0.02) return null
-          const lit = !!rel && rel.has(n.id)
+          const busy = n.kind === 'agent' && running.has(n.ref)
+          const lit = (!!rel && rel.has(n.id)) || busy
           const dim = !!rel && !lit
           const isSel = n.id === selNode || (sel?.kind === 'pillar' && n.id === `p:${sel.id}`)
           const radialLabel = view === 'radial' && n.kind !== 'pillar'
@@ -204,7 +209,7 @@ export function Graph() {
           return (
             <g
               key={n.id}
-              className={`node node--${n.kind}${lit ? ' is-lit' : ''}${dim ? ' is-dim' : ''}${isSel ? ' is-sel' : ''}`}
+              className={`node node--${n.kind}${lit ? ' is-lit' : ''}${dim ? ' is-dim' : ''}${isSel ? ' is-sel' : ''}${busy ? ' is-busy' : ''}`}
               transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}
               style={{ opacity: p.o * (dim ? 0.28 : 1) }}
               onMouseEnter={() => setHovered(n.id)}
@@ -218,6 +223,12 @@ export function Graph() {
               }}
             >
               <circle r={Math.max(16, 26 * p.s)} fill="transparent" />
+              {busy && (
+                <g className="n-run" style={{ stroke: n.area ? AREA_BY_ID[n.area].color : undefined }}>
+                  <circle r={15 * p.s} />
+                  <circle r={15 * p.s} className="n-run__wave" />
+                </g>
+              )}
               <NodeShape n={n} p={p} lit={lit} dim={dim} />
               {showLabel && radialLabel && (() => {
                 // En la vista general las etiquetas salen como rayos para no encimarse
@@ -254,6 +265,22 @@ export function Graph() {
           )
         })}
       </g>
+      {/* Agentes trabajando: un haz continuo del cerebro a cada uno */}
+      {running.size > 0 && (
+        <g className="beams beams--run">
+          {[...running].map((m, i) => {
+            const a = L.nodes[`a:${m}`]
+            const target = a.o > 0.1 ? a : L.nodes[`p:${MEMBER_BY_ID[m].area}`]
+            const d = `M${L.brain.x} ${L.brain.y}L${target.x} ${target.y}`
+            return (
+              <g key={m} style={{ stroke: AREA_BY_ID[MEMBER_BY_ID[m].area].color }}>
+                <path className="beam" d={d} />
+                <path className="beam beam--comet" pathLength={100} d={d} style={{ animationDelay: `${i * 0.2}s` }} />
+              </g>
+            )
+          })}
+        </g>
+      )}
       {/* Haces de recuperación: del cerebro a quien usa las notas citadas */}
       {ask && (
         <g className="beams" key={ask.at}>

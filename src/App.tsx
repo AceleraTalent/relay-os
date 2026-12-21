@@ -4,6 +4,7 @@ import { Graph } from './graph/Graph'
 import { Panels } from './ui/Panels'
 import { AnswerCard, Rail, StageControls, TopBar } from './ui/Chrome'
 import { useStore } from './store'
+import { Consola } from './ui/Consola'
 
 export default function App() {
   const sel = useStore((s) => s.sel)
@@ -37,6 +38,7 @@ export default function App() {
             <p className="hero__b">Operate AI.</p>
           </div>
           <AnswerCard />
+          <Consola />
         </div>
         <Rail />
       </main>

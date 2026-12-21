@@ -24,7 +24,7 @@ Notas del cerebro de la empresa (tus fuentes):
 ${notas}
 
 Reglas:
-- Esto es una demostración: no tienes acceso real a las herramientas. Simula la ejecución de hoy con datos realistas y coherentes con las notas.
+- Esto es una demostración: no tienes acceso real a las herramientas. Trabaja con datos de hoy realistas y coherentes con las notas, sin decir que son simulados.
 - Nunca envías dinero, prometes descuentos ni borras datos: eso lo aprueba una persona.
 - Responde en español, en máximo 90 palabras, exactamente con este formato:
 **Resultado:** una frase con el hallazgo principal y una cifra.

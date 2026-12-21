@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, CornerDownLeft, Maximize2, Minimi
 import { AREAS, AREA_BY_ID, MEMBERS, TOOLS } from '../data/org'
 import { NOTES, NOTE_BY_ID, DOMAIN_BY_ID, SUGGESTED } from '../data/brain'
 import { useStore } from '../store'
+import { useAgentes } from '../agentes'
 import type { Kind } from '../store'
 
 export function Logo() {
@@ -127,7 +128,7 @@ export function TopBar() {
     <header className="top">
       <button className="brand" onClick={home} aria-label="Volver al mapa">
         <Logo />
-        <span className="brand__product">Brain</span>
+        <span className="brand__product">OS</span>
       </button>
       <AskBar />
       <div className="top__right">
@@ -217,6 +218,7 @@ export function StageControls() {
   const pillar = useStore((s) => s.pillar)
   const home = useStore((s) => s.home)
   const stepPillar = useStore((s) => s.stepPillar)
+  const busy = useAgentes((s) => s.runs.filter((r) => r.status === 'corriendo').length)
   return (
     <>
       {view !== 'radial' && (
@@ -238,9 +240,9 @@ export function StageControls() {
           </motion.div>
         )}
       </AnimatePresence>
-      <p className="status">
+      <p className={`status${busy ? ' is-busy' : ''}`}>
         <i />
-        Demo con datos de ejemplo, sin conexiones activas
+        {busy ? `${busy} ${busy === 1 ? 'agente trabajando' : 'agentes trabajando'} con Claude en este computador` : 'Agentes conectados a Claude en este computador'}
       </p>
     </>
   )
