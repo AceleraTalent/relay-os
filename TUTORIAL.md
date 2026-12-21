@@ -223,6 +223,7 @@ Verifica con `npx tsc -b` que compile.
 | --- | --- |
 | Claude Code no tiene la sesión iniciada | Antes de grabar, corre `claude` en la terminal y comprueba que abre. Si no, `claude login`. |
 | Un agente sale en rojo con error | Casi siempre es el límite de uso del plan o la red. Toca «Ejecutar otra vez». Si persiste, revisa la terminal donde corre `npm start`. |
+| Un agente responde «no tengo acceso a Zendesk… 0 tickets» | El modelo a veces se pone literal. Toca ↻ (ejecutar otra vez) en esa terminal: casi siempre la segunda sale con cifras. En la versión terminada (tag `paso-6`) pasa muy rara vez. |
 | La respuesta tarda más de 15 s | Pasa a veces cuando el plan está cargado. Sigue hablando, que el nodo late mientras tanto. Si quieres más velocidad, no cambies nada: ya usa haiku. |
 | Claude Code hace algo distinto con el prompt | Es normal que el código no quede igual. Si lo que se ve en pantalla no cumple el «Qué debe verse», haz `git checkout paso-N` y sigue desde ahí. |
 | `npm start` dice que el puerto está ocupado | Hay otro Vite abierto; ciérralo o usa la URL que te muestra. |
@@ -252,4 +253,16 @@ Recorrido para mostrar en 1 minuto: ⌘2 (Escritorio de agentes) → **Arrancar 
 
 ## Tiempos medidos al repetir el tutorial
 
-TIEMPOS
+Lo que tardó Claude Code con cada prompt, partiendo de una copia limpia (y el resultado de `npx tsc -b`):
+
+| Paso | Tiempo | Compila |
+| --- | --- | --- |
+| 1 | 2–3 min | sí |
+| 2 | 2 min | sí |
+| 3 | 3,5 min | sí |
+| 4 | 1,5 min | sí |
+| 5 | 3 min | sí |
+| 6 | 8 min | sí |
+| 7 | 3,5 min | sí |
+
+El paso 6 es el más largo: conviene cortarlo en edición.
