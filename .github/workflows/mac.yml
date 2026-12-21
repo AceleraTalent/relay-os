@@ -34,3 +34,14 @@ jobs:
           name: Forth-OS-mac-${{ matrix.maquina }}
           path: release/*.dmg
           retention-days: 30
+      # Prueba el instalador que usa la gente (npm run mac:instalar) y que la app instalada abra
+      - run: npm run mac:instalar
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          FORTH_NO_ABRIR: '1'
+      - name: La app instalada abre
+        run: |
+          "/Applications/Forth OS.app/Contents/MacOS/Forth OS" > app.log 2>&1 &
+          sleep 15
+          pgrep -x "Forth OS" && echo "Forth OS abrió" || { cat app.log; exit 1; }
+          pkill -x "Forth OS" || true
