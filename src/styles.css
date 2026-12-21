@@ -1605,3 +1605,84 @@ button.legend__row:hover {
     animation: none;
   }
 }
+
+/* ——— Agentes en vivo ——— */
+.run-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #fff;
+  font-weight: 600;
+  transition: transform 0.15s, opacity 0.15s;
+}
+.run-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.run-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.salida {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--tone, var(--cyan));
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.salida p {
+  margin: 0 0 6px;
+}
+.salida p:last-child {
+  margin-bottom: 0;
+}
+.salida strong {
+  color: var(--ink);
+}
+.salida__li {
+  position: relative;
+  padding-left: 14px;
+}
+.salida__li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--tone, var(--cyan));
+}
+.salida__wait {
+  color: var(--ink-3);
+  animation: pulse-txt 1.2s ease-in-out infinite;
+}
+.salida--error {
+  border-left-color: #ff6b6b;
+  color: #ffb3b3;
+}
+.cite {
+  font-size: 11px;
+  padding: 1px 6px;
+  margin: 0 2px;
+  border-radius: 6px;
+  background: rgba(176, 229, 238, 0.12);
+  color: var(--cyan);
+  white-space: nowrap;
+}
+.run-meta {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+@keyframes pulse-txt {
+  50% {
+    opacity: 0.4;
+  }
+}

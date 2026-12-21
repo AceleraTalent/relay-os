@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, BookOpen, Database, FileText, Search, Wrench, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, Database, FileText, Play, Search, Wrench, X } from 'lucide-react'
 import { AREA_BY_ID, LEVEL_LABEL, MEMBERS, MEMBER_BY_ID, TOOL_BY_ID } from '../data/org'
 import type { AreaId, Level } from '../data/org'
 import { CHUNK_COUNT, DOMAINS, DOMAIN_BY_ID, LINK_COUNT, NOTES, NOTE_BY_ID } from '../data/brain'
 import type { DomainId } from '../data/brain'
 import { useStore } from '../store'
+import { lastRunOf, useAgentes } from '../agentes'
+import { Salida } from './Salida'
 
 function Shell({ children, onClose, tone }: { children: React.ReactNode; onClose: () => void; tone?: string }) {
   return (
@@ -174,10 +176,29 @@ function MemberPanel({ id }: { id: string }) {
         </div>
       </Section>
 
+      {x.kind === 'agent' && <EnVivo id={x.id} />}
+
       <Section icon={<BookOpen size={13} />} title="Responde desde estas notas">
         <NoteChips ids={x.kb} />
       </Section>
     </Shell>
+  )
+}
+
+// Ejecuta al agente de verdad (claude -p en tu computador) y muestra lo que va escribiendo
+function EnVivo({ id }: { id: string }) {
+  const run = useAgentes((s) => lastRunOf(s.runs, id))
+  const lanzar = useAgentes((s) => s.lanzar)
+  const live = run?.status === 'corriendo'
+  return (
+    <Section title="En vivo">
+      <button className="run-btn" onClick={() => lanzar(id)} disabled={live}>
+        <Play size={14} />
+        {live ? 'Trabajando…' : run ? 'Ejecutar otra vez' : 'Ejecutar ahora'}
+      </button>
+      {run && <Salida run={run} />}
+      {run && run.status === 'listo' && <p className="run-meta">Terminó en {(run.ms / 1000).toFixed(1)} s con {run.modelo.replace('claude-', '')}</p>}
+    </Section>
   )
 }
 
