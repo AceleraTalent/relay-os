@@ -49,7 +49,7 @@ Quiero saber cuánto me cuesta cada agente.
 
 Primero trae el historial de ejemplo, una semana de ejecuciones reales que ya preparé: `git checkout paso-3 -- servidor/ejemplo.json`.
 
-1. El servidor guarda cada ejecución terminada en datos/ejecuciones.json (agrega `datos` al .gitignore) y expone GET /api/ejecuciones, que devuelve esas más las de servidor/ejemplo.json: una semana de ejecuciones reales que ya preparé; cada una trae `hace` en milisegundos, conviértelo en `at` = ahora − hace y márcalas con `ejemplo: true`. La app las carga al abrir.
+1. El servidor guarda cada ejecución terminada en datos/ejecuciones.json (agrega `datos` al .gitignore) y expone GET /api/ejecuciones, que devuelve esas más las de servidor/ejemplo.json; cada una trae `hace` en milisegundos, conviértelo en `at` = ahora − hace y márcalas con `ejemplo: true`. La app las carga al abrir.
 2. En la barra superior, un medidor «Hoy US$0,0034 · 14,4 k tokens» que abre un panel de Gasto con: lo de hoy, esta semana y la proyección al mes a este ritmo; barras de los últimos 7 días (hoy en naranja); el gasto por área esta semana con el color de cada área; y los 5 agentes que más gastan. Usa US$ con 4 decimales cuando es menos de 10 centavos, en formato es-CO.
 3. Al pie del panel: «Costo equivalente en la API de Claude, según lo que reporta Claude Code en cada ejecución. Con un plan de Claude no pagas por ejecución: se descuenta de tu límite de uso.»
 4. Muestra también el costo en cada fila de la consola y en la ficha del agente.
@@ -102,8 +102,8 @@ Primero trae el ícono, que ya está diseñado: `git checkout paso-6 -- build/ic
 1. Mueve todo lo de /api a un solo manejador exportado desde servidor/agentes.ts que usen tanto el plugin de Vite como Electron, con una función configurar() para cambiar la carpeta de datos, la ruta de servidor/ejemplo.json y el comando de claude.
 2. Crea electron/main.ts: levanta un servidor http local en un puerto libre con ese manejador y los archivos de dist/, y abre una ventana de 1440 × 900. En Mac: `titleBarStyle: 'hiddenInset'`, vibrancy 'under-window' y fondo transparente; la interfaz recibe `?app=mac` para dejar espacio a los botones de la ventana y poder arrastrarla desde la barra superior. Los datos se guardan en la carpeta de la app (userData).
 3. Una app abierta desde el Finder no hereda el PATH de la terminal: pídele el PATH a la shell de la persona (`$SHELL -ilc`) y suma ~/.local/bin, ~/.claude/local, /opt/homebrew/bin y /usr/local/bin para encontrar `claude`.
-4. Compila main.ts con esbuild a dist-electron/main.cjs. Scripts: `npm run app` (compila y abre la app) y `npm run mac` (electron-builder: .dmg para arm64 y x64, nombre «Forth OS», ícono build/icon.png, sin firma).
-5. Agrega .github/workflows/mac.yml que en cada push a main compile el .dmg en macos-latest y lo suba como artifact «Forth-OS-mac».
+4. Compila main.ts con esbuild a dist-electron/main.cjs. Scripts: `npm run app` (compila y abre la app) y `npm run mac` (electron-builder: .dmg para arm64 y x64, nombre «Forth OS», ícono build/icon.png, sin firma y con `--publish never`, porque solo se compila, no se publica).
+5. Agrega .github/workflows/mac.yml que en cada push a main compile el .dmg en macos-latest y en macos-15-intel (si las máquinas de chip Apple están ocupadas, la Intel lo saca igual) y lo suba como artifact «Forth-OS-mac».
 
 Verifica con `npx tsc -b` que compile. No dejes el servidor corriendo: yo lo arranco con `npm start` en otra terminal. Para probar, arráncalo en segundo plano y ciérralo al terminar.
 ```
@@ -116,4 +116,4 @@ En otra terminal, dentro de la carpeta del proyecto:
 npm run app
 ```
 
-Se abre la app de escritorio. Para la versión web: `npm start` y abrir en el navegador http://localhost:5173. El `.dmg` para instalar en el Mac se descarga del repo AceleraTalent/relay-os: Actions → «App de Mac» → la última ejecución → Artifacts.
+Se abre la app de escritorio. Para la versión web: `npm start` y abrir en el navegador http://localhost:5173. El `.dmg` para instalar en el Mac se descarga del repo AceleraTalent/relay-os: Actions → la última compilación → Artifacts (descomprimir, abrir el `.dmg`, arrastrar Forth OS a Aplicaciones y abrirla con clic derecho → Abrir la primera vez).
