@@ -14,8 +14,19 @@ export interface Run {
   ejemplo?: boolean
 }
 
+// La rutina diaria: un agente por área, todos a la vez
+export const RUTINA = ['mkt-a3', 'lds-a3', 'cnt-a1', 'fin-a3', 'est-a1', 'ops-a4']
+
+export interface Dia {
+  t0: number
+  ids: string[]
+}
+
 interface AgentesState {
   runs: Run[]
+  dia: Dia | null
+  lanzarDia: () => void
+  cerrarDia: () => void
   cargar: () => Promise<void>
   lanzar: (member: string) => void
 }
@@ -28,6 +39,13 @@ export const useAgentes = create<AgentesState>((set, get) => {
 
   return {
     runs: [],
+    dia: null,
+    lanzarDia: () => {
+      set({ dia: { t0: Date.now(), ids: RUTINA } })
+      // Escalonados un poco para que se vea cómo se encienden uno a uno
+      RUTINA.forEach((id, i) => setTimeout(() => get().lanzar(id), i * 250))
+    },
+    cerrarDia: () => set({ dia: null }),
     // Historial guardado en el servidor (incluye una semana de ejemplo)
     cargar: async () => {
       const r = await fetch('/api/ejecuciones')
@@ -96,3 +114,19 @@ export const usd = (v: number) =>
   'US$' + v.toLocaleString('es-CO', { minimumFractionDigits: v && v < 0.1 ? 4 : 2, maximumFractionDigits: v && v < 0.1 ? 4 : 2 })
 
 export const ktok = (n: number) => (n >= 1000 ? `${(n / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} k` : `${n}`)
+
+export const pideAprobacion = (r: Run) => /necesito aprobaci[oó]n/i.test(r.text)
+
+// Estado del día lanzado: cuántos van, cuánto costó y cuántos piden aprobación
+export function resumenDia(runs: Run[], dia: Dia) {
+  const mios = dia.ids.map((id) => runs.find((r) => r.member === id && r.at >= dia.t0 - 1000)).filter(Boolean) as Run[]
+  const listos = mios.filter((r) => r.status !== 'corriendo')
+  return {
+    total: dia.ids.length,
+    listos: listos.length,
+    terminado: listos.length === dia.ids.length,
+    costo: listos.reduce((s, r) => s + r.costo, 0),
+    segundos: listos.length ? (Math.max(...listos.map((r) => r.at + r.ms)) - dia.t0) / 1000 : 0,
+    aprobaciones: listos.filter(pideAprobacion).length,
+  }
+}

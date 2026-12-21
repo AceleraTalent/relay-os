@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { Graph } from './graph/Graph'
 import { Panels } from './ui/Panels'
-import { AnswerCard, Rail, StageControls, TopBar } from './ui/Chrome'
+import { AnswerCard, DiaCard, Rail, StageControls, TopBar } from './ui/Chrome'
 import { useStore } from './store'
 import { Consola } from './ui/Consola'
 import { useAgentes } from './agentes'
@@ -44,6 +44,7 @@ export default function App() {
           </div>
           <AnswerCard />
           <Consola />
+          <DiaCard />
         </div>
         <Rail />
       </main>

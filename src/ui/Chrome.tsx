@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ChevronLeft, ChevronRight, CornerDownLeft, Maximize2, Minimize2, PanelRight, X } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, CornerDownLeft, Maximize2, Minimize2, PanelRight, Play, X } from 'lucide-react'
 import { AREAS, AREA_BY_ID, MEMBERS, TOOLS } from '../data/org'
 import { NOTES, NOTE_BY_ID, DOMAIN_BY_ID, SUGGESTED } from '../data/brain'
 import { useStore } from '../store'
-import { gasto, ktok, usd, useAgentes } from '../agentes'
+import { gasto, ktok, resumenDia, usd, useAgentes } from '../agentes'
 import type { Kind } from '../store'
 
 export function Logo() {
@@ -132,6 +132,7 @@ export function TopBar() {
       </button>
       <AskBar />
       <div className="top__right">
+        <ArrancarDia />
         <Medidor />
         <div className="seg" role="tablist" aria-label="Vista">
           <button role="tab" aria-selected={view !== 'brain'} className={view !== 'brain' ? 'is-on' : ''} onClick={home}>
@@ -147,6 +148,57 @@ export function TopBar() {
         <FullscreenButton />
       </div>
     </header>
+  )
+}
+
+// El botón de la toma principal: todos los departamentos trabajando a la vez
+function ArrancarDia() {
+  const runs = useAgentes((s) => s.runs)
+  const dia = useAgentes((s) => s.dia)
+  const lanzarDia = useAgentes((s) => s.lanzarDia)
+  const home = useStore((s) => s.home)
+  const r = dia && resumenDia(runs, dia)
+  const busy = !!r && !r.terminado
+  return (
+    <button
+      className={`arrancar${busy ? ' is-busy' : ''}`}
+      disabled={busy}
+      onClick={() => {
+        home()
+        lanzarDia()
+      }}
+    >
+      <Play size={14} />
+      {busy ? `Trabajando ${r.listos}/${r.total}` : 'Arrancar el día'}
+    </button>
+  )
+}
+
+// Resumen cuando el día termina de arrancar
+export function DiaCard() {
+  const runs = useAgentes((s) => s.runs)
+  const dia = useAgentes((s) => s.dia)
+  const cerrarDia = useAgentes((s) => s.cerrarDia)
+  const select = useStore((s) => s.select)
+  const r = dia && resumenDia(runs, dia)
+  return (
+    <AnimatePresence>
+      {r?.terminado && (
+        <motion.div className="dia" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }}>
+          <button className="answer__close" onClick={cerrarDia} aria-label="Cerrar">
+            <X size={15} />
+          </button>
+          <p className="dia__k">Día arrancado</p>
+          <p className="dia__big">
+            {r.total} departamentos trabajaron en {r.segundos.toFixed(0)} s por {usd(r.costo)}
+          </p>
+          <p className="dia__sub">
+            {r.aprobaciones ? `${r.aprobaciones} ${r.aprobaciones === 1 ? 'agente espera' : 'agentes esperan'} tu aprobación.` : 'Nada espera tu aprobación.'}{' '}
+            <button onClick={() => select({ kind: 'gasto' })}>Ver el gasto</button>
+          </p>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 
