@@ -4,15 +4,21 @@ El sistema operativo de una empresa operada con agentes de IA: el mapa de agente
 
 Es una demo para un video tutorial y no está pensada para producción. Inspirada en la idea de [FounderOS](https://github.com/Bennettxai/FounderOS) (un escritorio para ver agentes y gasto), pero sin Go, Postgres, Redis ni API keys: un solo comando y tu plan de Claude.
 
-![Día arrancado](docs/dia-arrancado.png)
+![Escritorio de agentes](docs/escritorio-listo.png)
 
-## Arrancar
+## La app de Mac
+
+Cada push a `main` compila el `.dmg` en GitHub Actions: pestaña **Actions** → «App de Mac» → la última ejecución → **Artifacts** → `Forth-OS-mac` (trae `arm64` para chip Apple y `x64` para Intel). No va firmada: la primera vez se abre con clic derecho → Abrir.
+
+## Arrancar desde el código
 
 Requisitos: Node 22 o más nuevo y [Claude Code](https://claude.com/claude-code) instalado, con la sesión iniciada (`claude` en la terminal).
 
 ```bash
 npm install
-npm start          # abre http://localhost:5173
+npm run app        # la app de escritorio (Electron)
+npm start          # la versión web: http://localhost:5173
+npm run mac        # en un Mac: genera el .dmg en release/
 ```
 
 ## Qué hace
@@ -27,7 +33,10 @@ npm start          # abre http://localhost:5173
 
 | Archivo | Qué es |
 | --- | --- |
-| `servidor/agentes.ts` | Plugin de Vite: `/api/agente/<id>` (lanza `claude -p` y transmite NDJSON), `/api/ejecuciones` y `/api/decision` |
+| `servidor/agentes.ts` | La API (`/api/agente/<id>` lanza `claude -p` y transmite NDJSON; `/api/ejecuciones`, `/api/decision`, `/api/estado`), usada por Vite y por Electron |
+| `electron/main.ts` | La app de escritorio: servidor local, PATH de la shell para encontrar `claude`, ventana con vidrio nativo en Mac |
+| `src/ui/Escritorio.tsx`, `src/ui/Sidebar.tsx`, `src/ui/Fondo.tsx` | Escritorio de agentes (terminales en vivo), barra lateral y aurora |
+| `.github/workflows/mac.yml` | Compila el `.dmg` en una máquina macOS de GitHub |
 | `servidor/ejemplo.json` | Una semana de ejecuciones reales, para que la demo abra llena |
 | `datos/` | Lo que pasa en tu máquina: ejecuciones y decisiones (fuera de git) |
 | `src/agentes.ts` | Store de ejecuciones, cálculo del gasto y la rutina del día |
@@ -36,6 +45,6 @@ npm start          # abre http://localhost:5173
 
 Variables opcionales: `RELAY_MODELO` (por defecto `haiku`) y `RELAY_DATOS` (carpeta del historial).
 
-Para empezar de cero, borra la carpeta `datos/`.
+Para empezar de cero, borra la carpeta `datos/` (en la app: `~/Library/Application Support/relay-os/datos` en Mac).
 
-El tutorial paso a paso para grabar está en [TUTORIAL.md](TUTORIAL.md). Cada paso tiene su tag (`paso-0` … `paso-5`).
+El tutorial paso a paso para grabar está en [TUTORIAL.md](TUTORIAL.md). Cada paso tiene su tag (`paso-0` … `paso-6`).
