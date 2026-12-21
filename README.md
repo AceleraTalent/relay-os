@@ -22,7 +22,8 @@ Requisitos: Node 22 o más nuevo y [Claude Code](https://claude.com/claude-code)
 npm install
 npm run app        # la app de escritorio (Electron)
 npm start          # la versión web: http://localhost:5173
-npm run mac        # en un Mac: genera el .dmg en release/
+npm run mac:instalar  # en un Mac: compila, instala en Aplicaciones (reemplaza la anterior) y abre
+npm run mac           # en un Mac: genera el .dmg en release/
 ```
 
 ## Qué hace

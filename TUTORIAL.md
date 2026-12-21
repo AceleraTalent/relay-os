@@ -126,4 +126,10 @@ En otra terminal, dentro de la carpeta del proyecto:
 npm run app
 ```
 
-Se abre la app de escritorio. Para la versión web: `npm start` y abrir en el navegador http://localhost:5173. El `.dmg` para instalar en el Mac se descarga de https://github.com/AceleraTalent/relay-os: Actions → la última compilación → Artifacts (descomprimir, abrir el `.dmg`, arrastrar Forth OS a Aplicaciones y abrirla con clic derecho → Abrir la primera vez).
+Se abre la app de escritorio. Para dejarla instalada en el Mac, en Aplicaciones (compila para ese Mac, reemplaza la versión anterior y la abre; las ejecuciones guardadas no se pierden):
+
+```bash
+npm run mac:instalar
+```
+
+Para la versión web: `npm start` y abrir en el navegador http://localhost:5173.
