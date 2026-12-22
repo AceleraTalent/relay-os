@@ -1,7 +1,7 @@
 /* Forth OS: ventanas de vidrio líquido (estilo liquid glass de macOS) en mosaico sobre
-   «La escuela de Atenas» de Rafael, barra de menú, barra lateral de apps, lanzador y notificaciones. */
+   «La batalla de Alejandro en Issos» de Altdorfer, barra de menú, barra lateral de apps, lanzador y notificaciones. */
 .hypr {
-  --tinte: rgba(20, 16, 26, 0.42);
+  --tinte: rgba(20, 16, 26, 0.34);
   --blur: blur(22px) saturate(170%) brightness(0.88);
   /* Sobre el vidrio, los grises del resto de la app se vuelven más claros para leerse */
   --ink-2: rgba(255, 255, 255, 0.86);
@@ -85,7 +85,7 @@
   transition: box-shadow 0.3s;
 }
 .tile.is-foco {
-  --tinte: rgba(20, 16, 26, 0.5);
+  --tinte: rgba(20, 16, 26, 0.42);
   box-shadow:
     inset 0 1px 0.5px rgba(255, 255, 255, 0.7),
     inset 0 -1px 0.5px rgba(255, 255, 255, 0.2),
