@@ -806,3 +806,15 @@ button.wbar__arrancar:hover {
   }
 }
 
+
+.fterm__ok.is-demo {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fcd34d;
+}
+.hypr button:focus:not(:focus-visible) {
+  outline: none;
+}
+.hypr :is(.wbar, .lateral) button:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.14);
+}
