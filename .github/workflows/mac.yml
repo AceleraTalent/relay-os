@@ -1,5 +1,5 @@
-# Compila la app de Mac (.dmg para Apple Silicon e Intel) en una máquina macOS de GitHub.
-# El resultado queda en la pestaña Actions → la ejecución → Artifacts → «Forth-OS-mac».
+# Compila Forth OS para Mac (una sola app para chip Apple e Intel), prueba el instalador
+# y publica el zip en Releases («mac»), de donde lo baja instalar.sh.
 name: App de Mac
 
 on:
@@ -7,16 +7,19 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   mac:
-    # Las máquinas con chip Apple a veces están saturadas: se intenta también en una Intel
-    # (cualquiera de las dos genera los dos .dmg, arm64 y x64)
+    # Las máquinas con chip Apple a veces están saturadas: se intenta también en una Intel.
+    # Cualquiera de las dos genera la app universal y publica el mismo zip.
     strategy:
       fail-fast: false
       matrix:
         maquina: [macos-latest, macos-15-intel]
     runs-on: ${{ matrix.maquina }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,23 +28,43 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc -b
-      # Sin firma de Apple: en el Mac se abre la primera vez con clic derecho → Abrir
-      - run: npm run mac
+      - name: Compilar la app universal
+        run: npm run mac:app
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Forth-OS-mac-${{ matrix.maquina }}
-          path: release/*.dmg
-          retention-days: 30
-      # Prueba el instalador que usa la gente (npm run mac:instalar) y que la app instalada abra
-      - run: npm run mac:instalar
+      - name: Empaquetar el zip
+        run: |
+          APP="$(ls -d release/mac-universal/*.app)"
+          codesign --force --deep --sign - "$APP"
+          ditto -c -k --keepParent "$APP" Forth-OS-mac.zip
+          ls -la Forth-OS-mac.zip
+      # Prueba el mismo instalador que usa la gente, con este zip, y que la app instalada abra
+      - name: Probar el instalador
+        run: bash instalar.sh
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          FORTH_ZIP: Forth-OS-mac.zip
           FORTH_NO_ABRIR: '1'
       - name: La app instalada abre
         run: |
           "/Applications/Forth OS.app/Contents/MacOS/Forth OS" > app.log 2>&1 &
           sleep 15
           pgrep -x "Forth OS" && echo "Forth OS abrió" || { cat app.log; exit 1; }
+          screencapture -x captura-mac.png || true
           pkill -x "Forth OS" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captura-${{ matrix.maquina }}
+          path: captura-mac.png
+          if-no-files-found: ignore
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view mac >/dev/null 2>&1 || gh release create mac --title "Forth OS para Mac" --notes "Instalar: curl -fsSL https://raw.githubusercontent.com/AceleraTalent/relay-os/main/instalar.sh | bash"
+          gh release upload mac Forth-OS-mac.zip --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forth-OS-mac-${{ matrix.maquina }}
+          path: Forth-OS-mac.zip
+          retention-days: 30

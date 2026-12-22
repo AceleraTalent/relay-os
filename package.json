@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "app": "vite build && node scripts/main.mjs && electron .",
     "mac": "vite build && node scripts/main.mjs && electron-builder --mac --publish never",
+    "mac:app": "vite build && node scripts/main.mjs && electron-builder --mac dir --universal --publish never",
     "mac:instalar": "node scripts/instalar-mac.mjs",
     "mac:zip": "vite build && node scripts/main.mjs && electron-builder --mac zip --arm64 --x64 --publish never"
   },

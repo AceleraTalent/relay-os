@@ -2,7 +2,7 @@
 // tres espacios de trabajo, un lanzador para pedirle cosas a Forth y notificaciones.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { BrainCircuit, CircleDollarSign, Inbox, Network, Play, RotateCw, Search, SquareTerminal, X } from 'lucide-react'
+import { Bot, BrainCircuit, CircleDollarSign, Inbox, Network, Play, RotateCw, Search, SquareTerminal, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { AREA_BY_ID, MEMBERS, MEMBER_BY_ID } from '../data/org'
 import { gasto, lastRunOf, pendientes, pideAprobacion, resumenDia, usd, useAgentes } from '../agentes'
@@ -13,15 +13,15 @@ import { AnswerCard, StageControls } from '../ui/Chrome'
 import { TerminalAgente, delDia } from '../ui/Escritorio'
 import { Terminal } from './Terminal'
 import { ordenar, preguntar } from './forth'
-import { WS_NOMBRE, mosaico, useVentanas } from './ventanas'
+import { mosaico, useVentanas } from './ventanas'
 import type { AppId, Caja, Win, Ws } from './ventanas'
 
 const APP = new URLSearchParams(location.search).get('app')
-const GAP = 12
+const GAP = 14
 const MAC = navigator.platform.toLowerCase().includes('mac')
 const K = MAC ? '⌘' : 'Ctrl '
 
-const TITULO: Record<AppId, string> = { mapa: 'mapa', terminal: 'terminal', gasto: 'gasto', bandeja: 'bandeja' }
+const NOMBRE: Record<AppId, string> = { mapa: 'Esquemas', terminal: 'Terminal', gasto: 'Gasto', bandeja: 'Bandeja' }
 const ICONO: Record<AppId, ReactNode> = {
   mapa: <Network size={13} />,
   terminal: <SquareTerminal size={13} />,
@@ -62,13 +62,21 @@ function Tile({ w, caja, i, titulo, icono, clase, color, extra, children }: { w:
       onMouseEnter={() => enfocar(w)}
     >
       <header className="tile__bar">
-        <span className="tile__ico">{icono}</span>
-        <span className="tile__titulo">{titulo}</span>
-        <code className="tile__clase">{clase}</code>
-        {extra}
-        <button className="tile__x" onClick={() => cerrar(w)} aria-label={`Cerrar ${titulo}`} title={`Cerrar (${K}Q)`}>
-          <X size={12} />
-        </button>
+        <span className="tile__luces">
+          <button className="tile__luz tile__luz--r" onClick={() => cerrar(w)} aria-label={`Cerrar ${titulo}`} title={`Cerrar (${K}Q)`}>
+            <X size={8} strokeWidth={3} />
+          </button>
+          <i className="tile__luz tile__luz--a" />
+          <i className="tile__luz tile__luz--v" />
+        </span>
+        <span className="tile__titulo">
+          <span className="tile__ico">{icono}</span>
+          {titulo}
+        </span>
+        <span className="tile__der">
+          <code className="tile__clase">{clase}</code>
+          {extra}
+        </span>
       </header>
       <div className="tile__cuerpo">{children}</div>
     </motion.section>
@@ -105,14 +113,14 @@ function Espacio({ size }: { size: { w: number; h: number } }) {
               </>
             )
             return (
-              <Tile key={w} w={w} caja={cajas[i]} i={i} titulo={m.name} icono={<SquareTerminal size={13} />} clase={`claude -p · ${AREA_BY_ID[m.area].name.toLowerCase()}`} color={AREA_BY_ID[m.area].color} extra={extra}>
+              <Tile key={w} w={w} caja={cajas[i]} i={i} titulo={m.name} icono={<SquareTerminal size={13} />} clase="" color={AREA_BY_ID[m.area].color} extra={extra}>
                 <TerminalAgente run={r} i={0} />
               </Tile>
             )
           }
           const id = w as AppId
           return (
-            <Tile key={w} w={w} caja={cajas[i]} i={i} titulo={TITULO[id]} icono={ICONO[id]} clase={id === 'terminal' ? 'forth · zsh' : `forth-${id}`}>
+            <Tile key={w} w={w} caja={cajas[i]} i={i} titulo={NOMBRE[id]} icono={ICONO[id]} clase={id === 'terminal' ? 'forth · zsh' : `forth-${id}`}>
               {id === 'mapa' ? <Mapa /> : id === 'terminal' ? <Terminal /> : id === 'gasto' ? <GastoPanel /> : <AprobacionesPanel />}
             </Tile>
           )
@@ -147,7 +155,6 @@ function Reloj() {
 
 function Barra() {
   const ws = useVentanas((s) => s.ws)
-  const apps = useVentanas((s) => s.apps)
   const foco = useVentanas((s) => s.foco)
   const { irA, setLanzador, abrir } = useVentanas.getState()
   const runs = useAgentes((s) => s.runs)
@@ -164,9 +171,7 @@ function Barra() {
   const nPend = pendientes(runs).length
   const r = dia && resumenDia(runs, dia)
   const trabajando = !!r && !r.terminado
-  const nAgentes = delDia(runs, dia).length
-  const cuenta: Record<Ws, number> = { 1: apps[1].length, 2: nAgentes, 3: apps[3].length }
-  const titulo = foco?.startsWith('agente:') ? `${MEMBER_BY_ID[foco.slice(7)].name} — claude -p` : foco ? `forth — ${TITULO[foco as AppId]}` : 'forth os'
+  const titulo = ws === 2 ? 'Agentes' : foco?.startsWith('agente:') ? MEMBER_BY_ID[foco.slice(7)].name : foco ? NOMBRE[foco as AppId] : 'Forth OS'
 
   return (
     <nav className="wbar">
@@ -177,14 +182,6 @@ function Barra() {
           </svg>
           forth
         </button>
-        <span className="wbar__ws">
-          {([1, 2, 3] as Ws[]).map((n) => (
-            <button key={n} className={`${ws === n ? 'is-on' : ''}${cuenta[n] ? ' is-ocupado' : ''}${n === 2 && busy ? ' is-busy' : ''}`} onClick={() => irA(n)} title={`${WS_NOMBRE[n]} (${K}${n})`}>
-              {n}
-              <small>{WS_NOMBRE[n]}</small>
-            </button>
-          ))}
-        </span>
         <span className="wbar__titulo">{titulo}</span>
       </div>
       <div className="wbar__grupo wbar__grupo--der">
@@ -208,7 +205,7 @@ function Barra() {
           <Inbox size={12} /> {nPend}
         </button>
         <span className="wbar__mod" title="Claude Code en este computador">
-          <i className={`wbar__punto ${claude ? 'is-ok' : claude === null ? 'is-mal' : ''}`} /> {claude ? `claude ${claude}` : claude === null ? 'sin claude' : 'claude…'}
+          <i className={`wbar__punto ${claude ? 'is-ok' : claude === null ? 'is-mal' : ''}`} /> {claude ? `claude ${claude}` : claude === null ? 'modo demo' : 'claude…'}
         </span>
         <Reloj />
         {APP && (
@@ -218,6 +215,47 @@ function Barra() {
         )}
       </div>
     </nav>
+  )
+}
+
+// ——— Barra lateral: las apps del sistema
+function Lateral() {
+  const ws = useVentanas((s) => s.ws)
+  const foco = useVentanas((s) => s.foco)
+  const runs = useAgentes((s) => s.runs)
+  const { abrir, irA, setLanzador } = useVentanas.getState()
+  const busy = runs.filter((r) => r.status === 'corriendo').length
+  const nPend = pendientes(runs).length
+  const activa = ws === 2 ? 'agentes' : foco && !foco.startsWith('agente:') ? foco : null
+  const items: { id: string; t: string; ico: ReactNode; f: () => void; badge?: number; vivo?: boolean }[] = [
+    { id: 'mapa', t: 'Esquemas', ico: <Network size={20} />, f: () => abrir('mapa') },
+    { id: 'terminal', t: 'Terminal', ico: <SquareTerminal size={20} />, f: () => abrir('terminal') },
+    { id: 'agentes', t: 'Agentes', ico: <Bot size={20} />, f: () => irA(2), vivo: busy > 0 },
+    { id: 'gasto', t: 'Gasto', ico: <CircleDollarSign size={20} />, f: () => abrir('gasto') },
+    { id: 'bandeja', t: 'Bandeja', ico: <Inbox size={20} />, f: () => abrir('bandeja'), badge: nPend },
+    { id: 'cerebro', t: 'Cerebro', ico: <BrainCircuit size={20} />, f: () => (abrir('mapa'), useStore.getState().openBrain()) },
+  ]
+  return (
+    <aside className="lateral vidrio">
+      <button className="lateral__logo" onClick={() => setLanzador(true)} title={`Forth (${K}Espacio)`}>
+        <svg viewBox="0 0 12 12" width="20" height="20" aria-hidden="true">
+          <path d="M10.6 1.4 1.8 4.7l3.6 1.6 1.6 3.6z" fill="#fff" stroke="#fff" strokeWidth="1.3" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <span className="lateral__sep" />
+      {items.map((it) => (
+        <button key={it.id} className={`lateral__app${activa === it.id ? ' is-on' : ''}${it.vivo ? ' is-vivo' : ''}`} onClick={it.f} aria-label={it.t}>
+          {it.ico}
+          {!!it.badge && <b className="lateral__badge">{it.badge}</b>}
+          <span className="lateral__tip">{it.t}</span>
+        </button>
+      ))}
+      <span className="lateral__sep" />
+      <button className="lateral__app" onClick={() => setLanzador(true)} aria-label="Buscar">
+        <Search size={19} />
+        <span className="lateral__tip">Pídele algo a Forth</span>
+      </button>
+    </aside>
   )
 }
 
@@ -413,7 +451,7 @@ export function Hypr() {
   useAvisos()
   // En la app la ventana es transparente: el fondo es el escritorio de quien la usa
   useEffect(() => {
-    if (APP) document.body.style.background = 'transparent'
+    if (APP) document.body.style.background = '#1a1410'
   }, [])
 
   useLayoutEffect(() => {
@@ -459,9 +497,18 @@ export function Hypr() {
   }, [])
 
   return (
-    <div className={`hypr${APP ? ` hypr--app hypr--${APP}` : ''}`}>
+    <div className={`hypr hypr--lente${APP ? ` hypr--app hypr--${APP}` : ''}`}>
+      {/* Lente del vidrio líquido: deforma un poco lo que se ve detrás, como el vidrio de verdad */}
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+        <filter id="lente" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="ruido" />
+          <feGaussianBlur in="ruido" stdDeviation="2" result="suave" />
+          <feDisplacementMap in="SourceGraphic" in2="suave" scale="38" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
       <div className="hypr__fondo" />
       <Barra />
+      <Lateral />
       <div className="hypr__escenario" ref={escenario}>
         {size.w > 0 && <AnimatePresence mode="popLayout" initial={false}>{<Espacio key={ws} size={size} />}</AnimatePresence>}
       </div>

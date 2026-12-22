@@ -102,6 +102,43 @@ function ejecutar(prompt: string, sistema: string, enviar: Envio, alTerminar: ()
   return hijo
 }
 
+// Sin Claude Code en el computador (por ejemplo, alguien que solo quiere ver el escritorio):
+// se repite una respuesta del ejemplo, escribiéndose como si el agente trabajara.
+function escribir(texto: string, enviar: Envio, fin: Record<string, unknown>, alTerminar: () => void) {
+  let i = 0
+  let vivo = true
+  const paso = () => {
+    if (!vivo) return
+    if (i >= texto.length) {
+      enviar({ t: 'fin', ok: true, ...fin })
+      return alTerminar()
+    }
+    const n = 2 + Math.floor(Math.random() * 5)
+    enviar({ t: 'texto', d: texto.slice(i, i + n) })
+    i += n
+    setTimeout(paso, 16 + Math.random() * 30)
+  }
+  setTimeout(paso, 700 + Math.random() * 900)
+  return { kill: () => (vivo = false) }
+}
+
+function repetirAgente(id: string, enviar: Envio, alTerminar: () => void) {
+  const propios = leer(cfg.ejemplo).filter((r: { member: string }) => r.member === id)
+  const r = propios[Math.floor(Math.random() * propios.length)] ?? { text: `**Resultado:** ${MEMBER_BY_ID[id].sop.name} al día.`, costo: 0.0005, tokens: 2100 }
+  return escribir(r.text, enviar, { costo: r.costo, tokens: r.tokens, ms: Math.round(r.text.length * 28 + 1200), modelo: 'demo' }, alTerminar)
+}
+
+// GET /api/estado y el modo demo preguntan lo mismo: ¿está Claude Code instalado?
+let version: Promise<string | null> | null = null
+const versionClaude = () =>
+  (version ??= new Promise((ok) => {
+    const h = spawn(cfg.claude, ['--version'])
+    let out = ''
+    h.stdout.on('data', (b: Buffer) => (out += b))
+    h.on('error', () => ok(null))
+    h.on('close', (c) => ok(c === 0 ? out.trim().split(' ')[0] : null))
+  }))
+
 // POST /api/agente/<id> → respuesta en NDJSON: {t:'texto'} mientras escribe, {t:'fin'} con costo y tokens
 function correrAgente(id: string, res: ServerResponse) {
   if (MEMBER_BY_ID[id].kind !== 'agent') {
@@ -119,8 +156,10 @@ function correrAgente(id: string, res: ServerResponse) {
     }
     res.write(JSON.stringify(o) + '\n')
   }
-  const hijo = ejecutar(`Ejecuta tu tarea de hoy: ${MEMBER_BY_ID[id].sop.name}.`, instrucciones(id), enviar, () => res.end())
-  res.on('close', () => hijo.kill())
+  versionClaude().then((v) => {
+    const hijo = v ? ejecutar(`Ejecuta tu tarea de hoy: ${MEMBER_BY_ID[id].sop.name}.`, instrucciones(id), enviar, () => res.end()) : repetirAgente(id, enviar, () => res.end())
+    res.on('close', () => hijo.kill())
+  })
 }
 
 // Historial real + la semana de ejemplo, lo más reciente primero
@@ -169,8 +208,20 @@ ${recientes || '- Todavía nada.'}
 Gasto de los últimos 7 días por agente (costo equivalente en la API; con el plan de Claude no se paga por ejecución): ${gasto || 'sin datos'}.
 
 Reglas: responde en español, en máximo 45 palabras, en texto plano sin markdown ni viñetas, cálido y directo. Usa los datos de arriba y nombra a los agentes. Si piden ejecutar algo, di qué agente lo haría. Esto es una demostración: no tienes acceso real a las herramientas, pero no lo digas; trabaja con lo que sabes.`
-    const hijo = ejecutar(q, sistema, (o) => res.write(JSON.stringify(o) + '\n'), () => res.end())
-    res.on('close', () => hijo.kill())
+    const enviar: Envio = (o) => res.write(JSON.stringify(o) + '\n')
+    versionClaude().then((v) => {
+      if (v) {
+        const hijo = ejecutar(q, sistema, enviar, () => res.end())
+        return res.on('close', () => hijo.kill())
+      }
+      // Modo demo: un resumen armado con los datos, sin Claude
+      const top = Object.entries(semana).sort((a, b) => b[1] - a[1])[0]
+      const ultimo = historial()[0]
+      const frase = ultimo?.text.match(/\*\*Resultado:\*\*([^\n]+)/)?.[1]?.trim()
+      const texto = `Hoy van ${historial().filter((r) => r.at >= hoy).length} ejecuciones entre los 30 agentes.${frase ? ` Lo último: ${MEMBER_BY_ID[ultimo.member]?.name} — ${frase}` : ''}${top ? ` Esta semana el que más gasta es ${MEMBER_BY_ID[top[0]]?.name}, con US$${top[1].toFixed(4)}.` : ''}`
+      const h = escribir(texto, enviar, { costo: 0, tokens: 0, ms: 0, modelo: 'demo' }, () => res.end())
+      res.on('close', () => h.kill())
+    })
   })
 }
 
@@ -191,16 +242,8 @@ function decidir(req: IncomingMessage, res: ServerResponse) {
 }
 
 // GET /api/estado → si Claude Code está disponible en este computador y qué versión
-let version: Promise<string | null> | null = null
 function estado(res: ServerResponse) {
-  version ??= new Promise((ok) => {
-    const h = spawn(cfg.claude, ['--version'])
-    let out = ''
-    h.stdout.on('data', (b: Buffer) => (out += b))
-    h.on('error', () => ok(null))
-    h.on('close', (c) => ok(c === 0 ? out.trim().split(' ')[0] : null))
-  })
-  version.then((v) => {
+  versionClaude().then((v) => {
     if (!v) version = null // reintenta la próxima vez
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     res.end(JSON.stringify({ claude: v, modelo: MODELO }))

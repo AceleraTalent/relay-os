@@ -57,8 +57,8 @@ async function abrir() {
   configurar({ claude, datos: join(app.getPath('userData'), 'datos'), ejemplo: join(base, 'servidor', 'ejemplo.json') })
   const puerto = await servidor(join(base, 'dist'))
 
-  // La ventana es transparente y cubre la pantalla: entre las ventanas de Forth se ve el fondo de pantalla
-  // de quien la usa, como en Hyprland. Se arrastra desde la barra de arriba.
+  // Forth OS ocupa la pantalla completa, como un sistema operativo: su barra de menú reemplaza
+  // la del Mac. Se sale con el botón rojo de la barra o ⌘Q.
   const { x, y, width, height } = screen.getPrimaryDisplay().workArea
   const win = new BrowserWindow({
     x,
@@ -70,12 +70,14 @@ async function abrir() {
     title: 'Forth OS',
     show: false,
     frame: false,
-    transparent: true,
-    hasShadow: false,
-    backgroundColor: '#00000000',
-    ...(MAC ? {} : { autoHideMenuBar: true }),
+    backgroundColor: '#1a1410',
+    ...(MAC ? { simpleFullscreen: true } : { autoHideMenuBar: true }),
   })
-  win.once('ready-to-show', () => win.show())
+  win.once('ready-to-show', () => {
+    if (MAC) win.setSimpleFullScreen(true)
+    else win.maximize()
+    win.show()
+  })
   // Los enlaces externos se abren en el navegador
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)

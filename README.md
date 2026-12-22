@@ -6,7 +6,17 @@ Es una demo para un video tutorial y no está pensada para producción. Inspirad
 
 ![Forth OS](docs/escritorio.png)
 
-El estilo es el de un escritorio Hyprland: ventanas de vidrio translúcido en mosaico sobre el fondo de pantalla de tu computador (la app de escritorio es una ventana transparente; en el navegador se usa una foto), borde degradado en la ventana activa, una barra flotante con tres espacios de trabajo (1 mapa · 2 agentes · 3 gasto), un lanzador (⌘/Ctrl + Espacio) para pedirle cosas a **Forth** y notificaciones. «Arrancar el día» abre el espacio 2, donde las terminales de seis agentes trabajan a la vez:
+Se ve como un sistema operativo propio: ventanas de vidrio líquido (al estilo de macOS) en mosaico sobre «La escuela de Atenas» de Rafael, una barra de menú arriba, una barra lateral para elegir la app (Esquemas, Terminal, Agentes, Gasto, Bandeja, Cerebro), un lanzador (⌘/Ctrl + Espacio) para pedirle cosas a **Forth** y notificaciones. «Arrancar el día» pone a seis agentes a trabajar a la vez, cada uno en su ventana. Sin Claude Code instalado funciona igual en modo demo: los agentes repiten respuestas de ejemplo.
+
+**Instalarla en un Mac** (chip Apple o Intel), en la Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AceleraTalent/relay-os/main/instalar.sh | bash
+```
+
+Baja el zip de [Releases](https://github.com/AceleraTalent/relay-os/releases/tag/mac), la deja en Aplicaciones (reemplaza la anterior) y la abre. Se sale con el botón rojo de la barra de arriba o ⌘Q.
+
+
 
 ![Agentes en vivo](docs/agentes-en-vivo.png)
 
@@ -56,4 +66,4 @@ Para empezar de cero, borra la carpeta `datos/` (en la app: `~/Library/Applicati
 
 El tutorial paso a paso para grabar está en [TUTORIAL.md](TUTORIAL.md). Cada paso tiene su tag (`paso-0` … `paso-6`).
 
-Foto de fondo: «Tunnel View, Yosemite Valley» de David Iliff ([Diliff](https://commons.wikimedia.org/wiki/File:Tunnel_View,_Yosemite_Valley,_Yosemite_NP_-_Diliff.jpg)), licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+Fondo: «La escuela de Atenas» de Rafael (1509–1511), [dominio público](https://commons.wikimedia.org/wiki/File:%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg).
