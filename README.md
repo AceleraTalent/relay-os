@@ -8,6 +8,8 @@ Es una demo para un video tutorial y no está pensada para producción. Inspirad
 
 Se ve como un sistema operativo propio: ventanas de vidrio líquido (al estilo de macOS) en mosaico sobre «La batalla de Alejandro en Issos» de Albrecht Altdorfer, una barra de menú arriba, una barra lateral para elegir la app (Esquemas, Terminal, Agentes, Gasto, Bandeja, Cerebro), un lanzador (⌘/Ctrl + Espacio) para pedirle cosas a **Forth** y notificaciones. «Arrancar el día» pone a seis agentes a trabajar a la vez, cada uno en su ventana. Sin Claude Code instalado funciona igual en modo demo: los agentes repiten respuestas de ejemplo.
 
+**Verla sin instalar nada:** baja [Forth-OS.zip](https://github.com/AceleraTalent/relay-os/releases/download/mac/Forth-OS.zip), descomprímelo y abre «Abrir Forth OS.html» con doble clic (Safari, Chrome o Edge). Es un solo archivo con todo adentro; los agentes se simulan con respuestas de ejemplo. `npm run demo` lo vuelve a armar en `release/Forth-OS.zip`.
+
 **Instalarla en un Mac** (chip Apple o Intel), en la Terminal:
 
 ```bash

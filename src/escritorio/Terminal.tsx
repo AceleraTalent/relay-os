@@ -24,6 +24,7 @@ const resultado = (t: string) => (t.match(/\*\*Resultado:\*\*\s*([^\n]+)/)?.[1] 
 type Linea = { k: 'yo' | 'forth' | 'info'; t: string }
 
 const DEMO = 'Claude Code no está instalado'
+const SIMULACION = 'Forth OS · demo'
 
 export function Terminal() {
   const runs = useAgentes((s) => s.runs)
@@ -38,7 +39,7 @@ export function Terminal() {
   useEffect(() => {
     fetch('/api/estado')
       .then((r) => r.json())
-      .then((e) => setClaude(e.claude ? `Claude Code ${e.claude} · ${e.modelo}` : DEMO))
+      .then((e) => setClaude(e.demo ? SIMULACION : e.claude ? `Claude Code ${e.claude} · ${e.modelo}` : DEMO))
       .catch(() => setClaude(DEMO))
   }, [])
 
@@ -86,11 +87,11 @@ export function Terminal() {
     <div className="fterm" onClick={() => campo.current?.focus()}>
       <div className="fterm__top">
         <span>Terminal</span>
-        <b className={`fterm__ok${claude === DEMO ? ' is-demo' : ''}`}>{claude === DEMO ? 'Modo demo' : claude ? 'Conectada' : '…'}</b>
+        <b className={`fterm__ok${claude === DEMO ? ' is-demo' : ''}`}>{claude === DEMO ? 'Modo demo' : claude === SIMULACION ? 'Demo' : claude ? 'Conectada' : '…'}</b>
         <span className="fterm__modo">{claude}</span>
       </div>
       <div className="fterm__body" ref={cuerpo}>
-        <p className="fterm__modo2">{claude === DEMO ? '[Modo: demo · sin Claude Code, los agentes repiten respuestas de ejemplo]' : '[Modo: local · tu plan de Claude · sin API keys]'}</p>
+        <p className="fterm__modo2">{claude === SIMULACION ? '[Modo: demo · 30 agentes con respuestas reales de ejemplo]' : claude === DEMO ? '[Modo: demo · sin Claude Code, los agentes repiten respuestas de ejemplo]' : '[Modo: local · tu plan de Claude · sin API keys]'}</p>
         <div className="fterm__banner">
           <pre>
             {BANNER.map((f, i) => (

@@ -2,7 +2,7 @@
 // tres espacios de trabajo, un lanzador para pedirle cosas a Forth y notificaciones.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bot, BrainCircuit, CircleDollarSign, Inbox, Network, Play, RotateCw, Search, SquareTerminal, X } from 'lucide-react'
+import { Bot, BrainCircuit, CircleDollarSign, Inbox, Maximize2, Network, Play, RotateCw, Search, SquareTerminal, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { AREA_BY_ID, MEMBERS, MEMBER_BY_ID } from '../data/org'
 import { gasto, lastRunOf, pendientes, pideAprobacion, resumenDia, usd, useAgentes } from '../agentes'
@@ -17,6 +17,8 @@ import { mosaico, useVentanas } from './ventanas'
 import type { AppId, Caja, Win, Ws } from './ventanas'
 
 const APP = new URLSearchParams(location.search).get('app')
+// La lente (filtro SVG en backdrop-filter) solo funciona en Chromium: Chrome, Edge y la app de escritorio
+const LENTE = /Chrome\//.test(navigator.userAgent)
 const GAP = 14
 const MAC = navigator.platform.toLowerCase().includes('mac')
 const K = MAC ? '⌘' : 'Ctrl '
@@ -163,7 +165,7 @@ function Barra() {
   useEffect(() => {
     fetch('/api/estado')
       .then((r) => r.json())
-      .then((e) => setClaude(e.claude))
+      .then((e) => setClaude(e.demo ? 'demo' : e.claude))
       .catch(() => setClaude(null))
   }, [])
   const g = gasto(runs)
@@ -205,9 +207,19 @@ function Barra() {
           <Inbox size={12} /> {nPend}
         </button>
         <span className="wbar__mod" title="Claude Code en este computador">
-          <i className={`wbar__punto ${claude ? 'is-ok' : claude === null ? 'is-mal' : ''}`} /> {claude ? `claude ${claude}` : claude === null ? 'modo demo' : 'claude…'}
+          <i className={`wbar__punto ${claude ? 'is-ok' : claude === null ? 'is-mal' : ''}`} /> {claude === 'demo' ? 'forth demo' : claude ? `claude ${claude}` : claude === null ? 'modo demo' : 'claude…'}
         </span>
         <Reloj />
+        {!APP && (
+          <button
+            className="wbar__mod"
+            onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}
+            title="Pantalla completa"
+            aria-label="Pantalla completa"
+          >
+            <Maximize2 size={13} />
+          </button>
+        )}
         {APP && (
           <button className="wbar__salir" onClick={() => window.close()} aria-label="Cerrar Forth OS" title="Cerrar Forth OS">
             <X size={12} />
@@ -497,7 +509,7 @@ export function Hypr() {
   }, [])
 
   return (
-    <div className={`hypr hypr--lente${APP ? ` hypr--app hypr--${APP}` : ''}`}>
+    <div className={`hypr${LENTE ? ' hypr--lente' : ''}${APP ? ` hypr--app hypr--${APP}` : ''}`}>
       {/* Lente del vidrio líquido: deforma un poco lo que se ve detrás, como el vidrio de verdad */}
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
         <filter id="lente" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">

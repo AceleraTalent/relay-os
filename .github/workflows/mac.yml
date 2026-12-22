@@ -63,6 +63,8 @@ jobs:
         run: |
           gh release view mac >/dev/null 2>&1 || gh release create mac --title "Forth OS para Mac" --notes "Instalar: curl -fsSL https://raw.githubusercontent.com/AceleraTalent/relay-os/main/instalar.sh | bash"
           gh release upload mac Forth-OS-mac.zip --clobber
+          npm run demo
+          gh release upload mac release/Forth-OS.zip --clobber
       - uses: actions/upload-artifact@v4
         with:
           name: Forth-OS-mac-${{ matrix.maquina }}

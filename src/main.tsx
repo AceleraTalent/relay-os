@@ -11,6 +11,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import App from './App'
+import { instalarDemo } from './demo'
+
+// La versión de doble clic simula /api en el navegador
+if (import.meta.env.VITE_DEMO) instalarDemo()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
